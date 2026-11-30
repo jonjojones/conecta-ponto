@@ -19,11 +19,12 @@ For Git-connected Workers Builds, use `npm run build` as the build command and `
 
 ## Supabase and OAuth
 
-Apply migrations in filename order. Configure the deployed site origin and the app's `/perfil` and `/oferecer-servico` return URLs in Supabase Auth URL Configuration. Configure Google's OAuth client with the Supabase callback URL provided by Supabase. Use HTTPS for OAuth and service-worker behavior.
+Apply migrations in filename order, including both `202611300001_community_experience.sql` and `202611300002_community_release.sql` before using the complete request lifecycle, private responses, in-app notifications, or current discovery filters. The release migration requires `pg_trgm` and `pg_cron`; confirm the scheduled expiry job exists after applying it. Run `supabase/tests/community_release.sql` only against a fresh disposable database before relying on the new backend behavior. Configure the deployed site origin and app redirect URLs, including `/perfil`, `/perfil/configuracoes`, `/respostas`, `/notificacoes`, `/pedidos`, `/oferecer-servico`, `/publicar/pedido`, `/publicar/publicacao`, `/comunidade` and `/publicacao/*`, in Supabase Auth URL Configuration. Configure Google's OAuth client with the Supabase callback URL provided by Supabase. Use HTTPS for OAuth and service-worker behavior.
 
 ## Post-deploy checks
 
-- Open and refresh `/`, `/explorar`, `/publicar`, `/oferecer-servico`, `/perfil`, `/favoritos`, `/notificacoes`, `/nossa-cidade`, and a `/publicacao/<id>` URL directly.
+- Open and refresh `/`, `/explorar`, `/pedidos`, `/comunidade`, `/publicar`, `/publicar/pedido`, `/publicar/publicacao`, `/oferecer-servico`, `/perfil`, `/perfil/configuracoes`, `/respostas`, `/favoritos`, `/notificacoes`, `/nossa-cidade`, and a `/publicacao/<id>` URL directly.
+- Verify that all migrations are installed, search RPCs return municipality-filtered pages, requests/responses/notifications persist, response messages are private to participants, only owners change request status, and pending general publications remain private to their author.
 - Confirm public app assets load and that Supabase API/auth responses are not cached by the service worker.
 - Test online install/update and offline shell behavior in supported browsers.
 - Verify the actual network-header provenance used by the service-offer audit before allowing real submissions.

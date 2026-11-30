@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { demoListings, filterListings, normalize, normalizeWhatsApp, validateListing } from './data.js';
+import { categories, demoListings, expandSearchTerms, filterListings, normalize, normalizeWhatsApp, validateListing } from './data.js';
 
 test('search ignores accents and filters by category', () => {
   assert.equal(normalize('  PÃO  '), 'pao');
@@ -18,6 +18,21 @@ test('new examples can be found by local product and service terms', () => {
   assert.deepEqual(filterListings(demoListings, 'produtores', 'mandioca').map(item => item.id), ['mandioca']);
   assert.deepEqual(filterListings(demoListings, 'servicos', 'costura').map(item => item.id), ['costura']);
   assert.equal(filterListings(demoListings, 'produtores', 'costura').length, 0);
+});
+
+test('unified discovery expands common terms without losing accent-insensitive matching', () => {
+  assert.ok(expandSearchTerms('ELETRICISTA').includes('eletricidade'));
+  assert.equal(filterListings(demoListings, '', 'produtor').some(item => item.id === 'horta'), true);
+  assert.deepEqual(filterListings([
+    { id: 'mandiaca', title: 'Mandiaca', category: 'produtores', description: 'Produto da roça' }
+  ], 'produtores', 'mandiáca').map(item => item.id), ['mandiaca']);
+});
+
+test('discovery categories include local health, transport, public services and tourism', () => {
+  assert.deepEqual(
+    categories.filter(category => ['saude', 'transporte', 'servicos_publicos', 'turismo'].includes(category.id)).map(category => category.id),
+    ['transporte', 'saude', 'servicos_publicos', 'turismo']
+  );
 });
 
 test('WhatsApp numbers require a Brazilian area code and normalize formatting', () => {

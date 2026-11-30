@@ -7,17 +7,19 @@ npm test
 npm run build
 ```
 
-`npm test` uses Node's built-in runner against `src/*.test.js`. Current unit coverage includes accent-insensitive filtering, publication input validation, Brazilian WhatsApp normalization and URL construction, safe draft restoration/storage failures, and rating calculations.
+`npm test` uses Node's built-in runner against `src/*.test.js`. Current unit coverage includes accent-insensitive filtering, publication input validation, Brazilian WhatsApp normalization and URL construction, safe draft restoration/storage failures, request draft compatibility, discovery URL sharing, and rating calculations.
 
 The SQL policy scripts are separate:
 
 ```sh
 psql -v ON_ERROR_STOP=1 -f supabase/tests/ratings.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/service_offers.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/community.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/community_release.sql
 ```
 
-Run them only against a fresh, disposable PostgreSQL database as a sufficiently privileged user. They create mock auth roles/schema; the service-offer script also waits for its scheduled cleanup. These tests are not a substitute for testing the hosted Supabase project.
+Run them only against a fresh, disposable PostgreSQL database as a sufficiently privileged user. They create mock auth roles/schema; `community_release.sql` applies all migrations and tests request persistence, filtered search, private responses, duplicate response prevention, notification privacy, ownership, lifecycle transitions, and expiry. The service-offer script also waits for its scheduled cleanup. These tests are not a substitute for testing the hosted Supabase project. The new community release SQL test has not been run in this environment.
 
 ## Current gaps
 
-There is no linter, TypeScript check, browser end-to-end suite, automated accessibility test, real mobile-device test, or automated Worker deployment smoke test. No production Supabase project is used by the unit suite. Include direct-route refreshes, OAuth returns, network failures, offline PWA use, keyboard/screen-reader behavior, and municipality isolation in future integration coverage.
+There is no linter, TypeScript check, committed browser end-to-end suite, automated accessibility test, real mobile-device test, or automated Worker deployment smoke test. Manual demo-mode browser checks covered direct-route refreshes, accent-insensitive search, request creation/edit/resolution/renewal, response withdrawal, no-result request prefill, publishing choices and mobile navigation; these do not verify Supabase persistence or authorization. No production Supabase project is used by the unit suite. Include hosted migration testing, two-account request/response flows, OAuth returns, network failures, offline PWA use, keyboard/screen-reader behavior, and municipality isolation in future integration coverage.

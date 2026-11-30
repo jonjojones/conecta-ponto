@@ -5,25 +5,32 @@ Schema is created by the ordered SQL migrations in `supabase/migrations/`. Apply
 ## Current entities
 
 - `public.municipalities`: public municipality directory. Initial data contains Ponto Chique, MG.
-- `public.publications`: resident-created content with municipality and author foreign keys, title/description constraints, category/type checks, moderation status, timestamps, optional expiry, and an optional WhatsApp number for service offers.
+- `public.publications`: resident-created content with municipality and author foreign keys, title/description constraints, category/type checks, moderation status, timestamps, optional expiry and optional consent-based WhatsApp contact. Community requests use `type = 'pedido'` with request status, urgency, optional budget and preferred contact fields.
 - `public.favorites`: `(user_id, publication_id)` association with a unique primary key.
 - `public.publication_ratings`: one 1–5-star rating per `(publication_id, user_id)`.
 - `public.publication_rating_summaries`: public aggregate view for active, unexpired commerce/service offers; individual ratings are not public.
+- `public.request_responses`: responses to community requests, with an optional consent-based WhatsApp number and `active`/`withdrawn` status. Active duplicate responses are prevented; reads are limited to the responder and request author.
+- `public.notifications`: persistent in-app request response, status-change, and expiry notifications. Recipients alone can read and mark their notifications as read.
 - `private.service_submission_audit`: account, publication, reported request IP, and timestamp for service offers; a scheduled job removes rows older than 30 days.
+
+The `community_experience` migration adds request creation/response/status RPCs and accent-insensitive search. The `community_release` migration adds request editing, renewal, expiry, response withdrawal, private responses, persistent notifications, and `search_publications_v2` with category, type, municipality, locality, urgency, and date filters.
 
 ## Access and lifecycle
 
-- RLS is enabled on municipalities, publications, favorites, ratings, and the private audit table.
-- Anonymous and authenticated users can read municipality rows and active, unexpired publications.
+- RLS is enabled on municipalities, publications, favorites, ratings, request responses, notifications, and the private audit table.
+- Anonymous and authenticated users can read municipality rows and active, unexpired publications. Authenticated authors can also read their own pending records to see moderation status.
 - Authenticated users can insert their own allowed publications; non-service submissions remain pending. A trigger activates eligible service offers.
+- `create_community_request_v2` creates an active request with validated dates and an expiry period from 1 to 90 days. `update_community_request`, `set_community_request_status`, and `renew_community_request` are restricted to the request author.
+- `create_community_request_response` validates request state, blocks the request author, and allows one active response per account. `withdraw_community_request_response` is restricted to the responder. Request authors and responders can read participant responses; anonymous visitors can read only aggregate response counts.
+- `expire_community_requests` transitions expired requests and creates notifications. A `pg_cron` job invokes it every 15 minutes. Response, request-status, renewal, and expiry notifications are written to the recipient-only table.
 - Favorites and individual ratings are limited to the current account. Rating checks prevent self-rating and restrict targets to public commerce/service offers.
 - Public rating access is through aggregates, not raw rating rows.
-- There is no client-facing admin role or moderation API. Pending records are currently reviewed through privileged Supabase SQL-editor access.
+- There is no client-facing admin role or moderation API. General pending publications are currently reviewed through privileged Supabase SQL-editor access.
 
 ## Compatibility and open work
 
-`publications.municipality_id` already defaults to the Ponto Chique UUID and has an index. Existing queries do not filter by this ID, and there are no municipality memberships or scoped operator roles. Keep the one-municipality deployment until end-to-end municipality isolation exists.
+`publications.municipality_id` defaults to the Ponto Chique UUID. Client discovery and request RPCs currently pass that municipality ID, and `search_publications_v2` filters by it. There are no municipality memberships or scoped operator roles, and public RLS does not enforce tenant isolation. Keep the one-municipality deployment until end-to-end isolation is implemented and tested.
 
-No schema migration was needed for Phase 1. Community requests, businesses, claims, uploads, catalogs, promotions, notifications, and institutional roles are not present. Define authorization and data-retention requirements before adding these entities. The service-offer IP header's trust boundary is not established by the SQL schema alone; see [security.md](./security.md).
+Businesses, claims, uploads, catalogs, event schedules, and institutional roles are not present as dedicated entities. Promotions and other content use generic publications. Define authorization and data-retention requirements before adding new entities. The service-offer IP header's trust boundary is not established by the SQL schema alone; see [security.md](./security.md).
 
-The SQL tests under `supabase/tests/` create roles and schemas and must only be run against a fresh, disposable PostgreSQL database with appropriate privileges. The service-offer test also waits for the scheduled cleanup job.
+The SQL tests under `supabase/tests/` create roles and schemas and must only be run against a fresh, disposable PostgreSQL database with appropriate privileges. `community_release.sql` applies all migrations and tests request persistence, private responses, notifications, expiry, search, and ownership checks. The service-offer test also waits for the scheduled cleanup job.

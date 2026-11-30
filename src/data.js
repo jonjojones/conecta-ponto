@@ -1,17 +1,24 @@
 export const categories = [
   { id: 'comercio', name: 'Comércio local', short: 'Comércio', icon: 'Store', color: 'orange' },
-  { id: 'servicos', name: 'Serviços', icon: 'Wrench', color: 'blue' },
-  { id: 'produtores', name: 'Produtores', icon: 'Sprout', color: 'green' },
+  { id: 'servicos', name: 'Profissionais e serviços', short: 'Serviços', icon: 'Wrench', color: 'blue' },
+  { id: 'produtos', name: 'Produtos', icon: 'Tag', color: 'yellow' },
+  { id: 'produtores', name: 'Produtores rurais', short: 'Produtores', icon: 'Sprout', color: 'green' },
+  { id: 'promocoes', name: 'Ofertas', short: 'Ofertas', icon: 'Tag', color: 'orange' },
   { id: 'caronas', name: 'Caronas', icon: 'CarFront', color: 'yellow' },
+  { id: 'transporte', name: 'Transporte', icon: 'CarFront', color: 'yellow' },
   { id: 'empregos', name: 'Empregos', icon: 'BriefcaseBusiness', color: 'purple' },
+  { id: 'saude', name: 'Saúde', icon: 'Heart', color: 'pink' },
+  { id: 'servicos_publicos', name: 'Serviços públicos', icon: 'MapPin', color: 'blue' },
   { id: 'classificados', name: 'Classificados', icon: 'Tag', color: 'pink' },
   { id: 'eventos', name: 'Eventos', icon: 'CalendarDays', color: 'orange' },
+  { id: 'turismo', name: 'Turismo', icon: 'MapPin', color: 'green' },
   { id: 'comunidade', name: 'Comunidade', icon: 'UsersRound', color: 'blue' },
   { id: 'avisos', name: 'Avisos', icon: 'Megaphone', color: 'yellow' }
 ];
 
-// Fictional examples are used only when no Supabase project is configured.
-export const demoListings = [
+export const DEFAULT_MUNICIPALITY_ID = 'c5b8c5e7-383b-4db4-b3f6-a6bc54ee165a';
+
+export const demoListings = import.meta.env?.PROD ? [] : [
   { id: 'mercado', title: 'Mercadinho da Praça', category: 'comercio', description: 'Um comércio de bairro com alimentos e produtos para o dia a dia.', subtitle: 'Mercado · Alimentos · Bebidas', location: 'Centro', image: '/images/market.jpg', type: 'oferta', demoRating: { count: 18, total: 86 } },
   { id: 'padaria', title: 'Padaria Pão da Vila', category: 'comercio', description: 'Pães e quitandas feitos com carinho para começar bem o dia.', subtitle: 'Padaria · Quitandas · Lanches', location: 'Centro', image: '/images/bakery.jpg', type: 'oferta', demoRating: { count: 24, total: 117 } },
   { id: 'mecanica', title: 'Oficina do João', category: 'servicos', description: 'Manutenção e cuidados para o seu veículo.', subtitle: 'Mecânica · Manutenção', location: 'Ponto Chique', image: '/images/mechanic.jpg', type: 'oferta', demoRating: { count: 12, total: 56 } },
@@ -48,10 +55,51 @@ export function normalize(value) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
+const searchAliases = {
+  comercio: ['comercio local', 'loja'],
+  loja: ['comercio', 'comercio local'],
+  profissional: ['servicos', 'autonomo'],
+  profissionais: ['servicos', 'autonomo'],
+  servico: ['profissional', 'servicos'],
+  saude: ['saude', 'medico', 'clinica'],
+  oferta: ['promocoes', 'desconto'],
+  ofertas: ['promocoes', 'desconto'],
+  transporte: ['carona', 'caronas'],
+  turismo: ['passeio', 'visita'],
+  produtor: ['produtores', 'roca'],
+  rural: ['produtores', 'roca'],
+  produto: ['produtos', 'comercio'],
+  promocao: ['promocoes', 'desconto'],
+  descontos: ['desconto', 'promocoes'],
+  eletricista: ['eletrica', 'eletricidade', 'instalacao'],
+  eletrica: ['eletricista', 'eletricidade'],
+  encanador: ['encanamento', 'hidraulica'],
+  encanamento: ['encanador', 'hidraulica'],
+  emprego: ['trabalho', 'vaga'],
+  trabalho: ['emprego', 'vaga'],
+  vaga: ['emprego', 'trabalho']
+};
+
+export function expandSearchTerms(value) {
+  const search = normalize(value);
+  if (!search) return [];
+  const terms = new Set([search]);
+  for (const word of search.split(/\s+/)) {
+    for (const alias of searchAliases[word] || []) terms.add(alias);
+  }
+  return [...terms];
+}
+
 export function filterListings(listings, category, query) {
-  const search = normalize(query);
+  const searchTerms = expandSearchTerms(query);
   return listings.filter(item => (!category || item.category === category) &&
-    (!search || normalize([item.title, item.description, item.subtitle, item.location].filter(Boolean).join(' ')).includes(search)));
+    (!searchTerms.length || searchTerms.some(search =>
+      normalize([item.title, item.description, item.subtitle, item.location, categoryById(item.category)?.name]
+        .filter(Boolean).join(' ')).includes(search))));
+}
+
+function categoryById(id) {
+  return categories.find(category => category.id === id);
 }
 
 export function validateListing(form) {

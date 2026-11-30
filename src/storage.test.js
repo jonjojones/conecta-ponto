@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readLocalValue, readPublicationDraft, removeLocalValue, writeLocalValue } from './storage.js';
+import { readCommunityRequestDraft, readLocalValue, readPublicationDraft, removeLocalValue, writeLocalValue } from './storage.js';
 
 function createStorage(initial = {}) {
   const values = new Map(Object.entries(initial));
@@ -60,4 +60,74 @@ test('browser storage failures are returned to callers rather than thrown or hid
   assert.deepEqual(writeLocalValue('key', 'value', storage), { error });
   assert.deepEqual(removeLocalValue('key', storage), { error });
   assert.equal(readPublicationDraft(storage).error, error);
+});
+
+test('community request drafts restore validated fields without retaining a WhatsApp number', () => {
+  const storage = createStorage({
+    'community-request-draft': JSON.stringify({
+      title: 'Preciso de eletricista',
+      description: 'Preciso de ajuda com uma instalação elétrica em casa.',
+      category: 'servicos',
+      location: 'Centro',
+      urgency: 'urgent',
+      budget: '150',
+      preferredAt: '2026-12-01T10:00',
+      expirationDays: '14',
+      preferredContact: 'whatsapp',
+      shareWhatsApp: true,
+      whatsapp: '5538999991234'
+    })
+  });
+
+  assert.deepEqual(readCommunityRequestDraft(storage), {
+    value: {
+      title: 'Preciso de eletricista',
+      description: 'Preciso de ajuda com uma instalação elétrica em casa.',
+      category: 'servicos',
+      location: 'Centro',
+      urgency: 'urgent',
+      budget: '150',
+      preferredAt: '2026-12-01T10:00',
+      expirationDays: '14',
+      preferredContact: 'whatsapp',
+      shareWhatsApp: true,
+      whatsapp: ''
+    },
+    error: null
+  });
+});
+
+test('older request drafts remain readable with defaults for newly added fields', () => {
+  const storage = createStorage({
+    'community-request-draft': JSON.stringify({
+      title: 'Preciso de eletricista',
+      description: 'Preciso de ajuda com uma instalação elétrica em casa.',
+      category: 'servicos',
+      location: 'Centro',
+      urgency: 'normal',
+      budget: '',
+      preferredContact: 'responses',
+      shareWhatsApp: false
+    })
+  });
+  assert.deepEqual(readCommunityRequestDraft(storage).value, {
+    title: 'Preciso de eletricista',
+    description: 'Preciso de ajuda com uma instalação elétrica em casa.',
+    category: 'servicos',
+    location: 'Centro',
+    urgency: 'normal',
+    budget: '',
+    preferredAt: '',
+    expirationDays: '30',
+    preferredContact: 'responses',
+    shareWhatsApp: false,
+    whatsapp: ''
+  });
+});
+
+test('malformed community request drafts return a safe blank form', () => {
+  const storage = createStorage({ 'community-request-draft': JSON.stringify({ title: 7 }) });
+  const result = readCommunityRequestDraft(storage);
+  assert.equal(result.value.title, '');
+  assert.ok(result.error);
 });
