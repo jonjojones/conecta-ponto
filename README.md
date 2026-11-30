@@ -49,6 +49,14 @@ The current tests use Node's built-in test runner. The focused database policy t
 
 5. To explore example content, remove the environment variables and restart the app. There is intentionally no production seed script.
 
+## Project documentation
+
+- [Implementation plan and codebase assessment](./docs/implementation-plan.md)
+- [Implementation progress](./docs/implementation-progress.md)
+- [Architecture](./docs/architecture.md) · [Database and policies](./docs/database.md) · [Feature inventory](./docs/features.md)
+- [Security and privacy](./docs/security.md) · [Testing](./docs/testing.md) · [Deployment](./docs/deployment.md)
+- [WhatsApp integration](./docs/whatsapp-integration.md) · [AI integration](./docs/ai-integration.md)
+
 ## Deployment
 
 Deploy this project as a Cloudflare Worker with static assets, not Cloudflare Pages. The persistent `wrangler.jsonc` config points Workers at `./dist` and sets `not_found_handling` to `single-page-application`, so direct visits and refreshes on React routes (such as `/perfil`, `/oferecer-servico`, and `/publicacao/<id>`) serve the app shell. Do not add a catch-all SPA rule to `public/_redirects`; Workers' native SPA routing handles it, and the old fallback causes an invalid redirect loop.
@@ -59,7 +67,7 @@ Set up database backups and test restoration before storing any real data. Plan 
 
 ## PWA manual checklist
 
-Run `npm run build && npm run preview` and use a supported browser on localhost or HTTPS. Visit once online, wait for the service worker to install, then test a reload offline. On Android Chrome, use the offered install action where available. On iOS Safari, use Share → Add to Home Screen. Check launch, navigation, safe areas and offline behavior on actual devices before claiming native installation support. Physical devices have not been tested.
+Run `npm run build && npm run preview` and use a supported browser on localhost or HTTPS. Visit once online, wait for the service worker to install, then test a reload offline. When an updated service worker is waiting, use **Atualizar agora** to activate it and confirm the page reloads once. On Android Chrome, use the offered install action where available. On iOS Safari, use Share → Add to Home Screen. Check launch, navigation, safe areas and offline behavior on actual devices before claiming native installation support. Physical devices have not been tested.
 
 ## Important limitations
 

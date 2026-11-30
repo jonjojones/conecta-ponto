@@ -63,6 +63,7 @@ export function validateListing(form) {
 }
 
 export function normalizeWhatsApp(value) {
+  if (typeof value !== 'string') return null;
   const digits = value.replace(/\D/g, '');
   if (/^\d{10,11}$/.test(digits)) return `55${digits}`;
   if (/^55\d{10,11}$/.test(digits)) return digits;

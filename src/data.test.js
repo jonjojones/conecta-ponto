@@ -25,4 +25,5 @@ test('WhatsApp numbers require a Brazilian area code and normalize formatting', 
   assert.equal(normalizeWhatsApp('+55 38 99999-1234'), '5538999991234');
   assert.equal(normalizeWhatsApp('(55) 3333-1234'), '555533331234');
   assert.equal(normalizeWhatsApp('12345'), null);
+  assert.equal(normalizeWhatsApp(null), null);
 });

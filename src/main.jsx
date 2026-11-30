@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { categories, demoListings, filterListings, normalizeWhatsApp, validateListing } from './data';
 import { demoSummary, isRateable, rankedListings } from './ratings';
+import { createPublicationUrl, createWhatsAppUrl } from './sharing';
+import { readLocalValue, readPublicationDraft, removeLocalValue, writeLocalValue } from './storage';
 import { configurationError, supabase } from './supabase';
 import './styles.css';
 
@@ -18,10 +20,11 @@ const isDemo = !supabase && !configurationError;
 const emptyDemo = { favorites: [], publications: [], interested: [], activity: [], ratings: {} };
 
 function loadDemo() {
+  const stored = readLocalValue('conecta-demo');
+  if (stored.error) return { data: emptyDemo, error: true };
+  if (!stored.value) return { data: emptyDemo, error: false };
   try {
-    const saved = localStorage.getItem('conecta-demo');
-    if (!saved) return { data: emptyDemo, error: false };
-    const data = JSON.parse(saved);
+    const data = JSON.parse(stored.value);
     if (!data || !['favorites', 'publications', 'interested', 'activity'].every(key => Array.isArray(data[key]))) throw new Error('Invalid demo data');
     if (data.ratings !== undefined && (!data.ratings || Array.isArray(data.ratings) || typeof data.ratings !== 'object' || Object.values(data.ratings).some(value => !Number.isInteger(value) || value < 1 || value > 5))) throw new Error('Invalid demo ratings');
     return { data: { ...data, ratings: data.ratings || {} }, error: false };
@@ -33,10 +36,20 @@ function loadDemo() {
 function App() {
   const [route, setRoute] = useState(getRoute);
   const [initialDemo] = useState(() => isDemo ? loadDemo() : { data: emptyDemo, error: false });
+  const [initialDraft] = useState(readPublicationDraft);
+  const [initialInstallDismissed] = useState(() => readLocalValue('install-dismissed'));
   const [demo, setDemo] = useState(initialDemo.data);
   const [listings, setListings] = useState(supabase || configurationError ? [] : demoListings);
   const [loading, setLoading] = useState(Boolean(supabase));
-  const [error, setError] = useState(configurationError ? 'Configuração incompleta: informe a URL e a chave pública do Supabase.' : initialDemo.error ? 'Não foi possível ler os dados da demonstração salvos neste aparelho.' : '');
+  const [error, setError] = useState(configurationError
+    ? 'Configuração incompleta: informe a URL e a chave pública do Supabase.'
+    : initialDemo.error
+      ? 'Não foi possível ler os dados da demonstração salvos neste aparelho.'
+      : initialDraft.error
+        ? 'Não foi possível ler o rascunho salvo neste aparelho.'
+        : initialInstallDismissed.error
+          ? 'Não foi possível ler as preferências salvas neste aparelho.'
+          : '');
   const [notice, setNotice] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
@@ -59,11 +72,10 @@ function App() {
   const ratingsRequest = useRef(0);
   const [online, setOnline] = useState(navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState(null);
-  const [showInstall, setShowInstall] = useState(!localStorage.getItem('install-dismissed'));
-  const [form, setForm] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('publication-draft')) || { title: '', description: '', category: '', type: 'oferta', location: '' }; }
-    catch { return { title: '', description: '', category: '', type: 'oferta', location: '' }; }
-  });
+  const [showInstall, setShowInstall] = useState(initialInstallDismissed.value !== '1');
+  const [updateWorker, setUpdateWorker] = useState(null);
+  const updateRequested = useRef(false);
+  const [form, setForm] = useState(initialDraft.value);
   const [formErrors, setFormErrors] = useState({});
   const [showWhatsApp, setShowWhatsApp] = useState(false);
   const [whatsApp, setWhatsApp] = useState('');
@@ -76,30 +88,42 @@ function App() {
   }
 
   function saveDemo(next) {
-    try {
-      localStorage.setItem('conecta-demo', JSON.stringify(next));
-      setDemo(next);
-      return true;
-    } catch {
+    const result = writeLocalValue('conecta-demo', JSON.stringify(next));
+    if (result.error) {
       setError('Não foi possível salvar neste aparelho. Verifique o armazenamento do navegador.');
       return false;
     }
+    setDemo(next);
+    return true;
   }
 
   useEffect(() => {
     const pop = () => setRoute(getRoute());
     const connection = () => setOnline(navigator.onLine);
     const install = event => { event.preventDefault(); setInstallPrompt(event); };
+    const controllerChange = () => {
+      if (!updateRequested.current) return;
+      updateRequested.current = false;
+      window.location.reload();
+    };
     window.addEventListener('popstate', pop);
     window.addEventListener('online', connection);
     window.addEventListener('offline', connection);
     window.addEventListener('beforeinstallprompt', install);
     if ('serviceWorker' in navigator && import.meta.env.PROD) {
+      navigator.serviceWorker.addEventListener('controllerchange', controllerChange);
       navigator.serviceWorker.register('/sw.js').then(registration => {
+        if (registration.waiting && navigator.serviceWorker.controller) {
+          setUpdateWorker(registration.waiting);
+          setNotice('Uma nova versão está disponível.');
+        }
         registration.addEventListener('updatefound', () => {
           const worker = registration.installing;
           worker?.addEventListener('statechange', () => {
-            if (worker.state === 'installed' && navigator.serviceWorker.controller) setNotice('Uma nova versão está disponível. Recarregue a página para atualizar.');
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+              setUpdateWorker(registration.waiting || worker);
+              setNotice('Uma nova versão está disponível.');
+            }
           });
         });
       }).catch(() => setNotice('Não foi possível ativar o acesso offline.'));
@@ -109,6 +133,7 @@ function App() {
       window.removeEventListener('online', connection);
       window.removeEventListener('offline', connection);
       window.removeEventListener('beforeinstallprompt', install);
+      if ('serviceWorker' in navigator) navigator.serviceWorker.removeEventListener('controllerchange', controllerChange);
     };
   }, []);
 
@@ -142,7 +167,13 @@ function App() {
     return () => { active = false; };
   }, [session]);
 
-  useEffect(() => { localStorage.setItem('publication-draft', JSON.stringify(form)); }, [form]);
+  useEffect(() => {
+    const hasDraft = Boolean(form.title || form.description || form.category || form.location);
+    const result = hasDraft
+      ? writeLocalValue('publication-draft', JSON.stringify(form))
+      : removeLocalValue('publication-draft');
+    if (result.error) setError('Não foi possível salvar o rascunho neste aparelho. Verifique o armazenamento do navegador.');
+  }, [form]);
   const visibleListings = useMemo(() => {
     if (isDemo) return [...demo.publications, ...listings];
     const entries = [...listings];
@@ -341,7 +372,7 @@ function App() {
 
   async function share(entry) {
     if (isDemo && entry.localOnly) { setNotice('Este exemplo só existe neste aparelho e não pode ser compartilhado.'); return; }
-    const url = `${window.location.origin}/publicacao/${encodeURIComponent(entry.id)}`;
+    const url = createPublicationUrl(window.location.origin, entry.id);
     try {
       if (navigator.share) await navigator.share({ title: entry.title, text: `Confira no Conecta Ponto: ${entry.title}`, url });
       else { await navigator.clipboard.writeText(url); setNotice('Link copiado para compartilhar.'); }
@@ -393,7 +424,8 @@ function App() {
     }
     setForm({ title: '', description: '', category: '', type: 'oferta', location: '' });
     setShowWhatsApp(false); setWhatsApp('');
-    localStorage.removeItem('publication-draft');
+    const draftClear = removeLocalValue('publication-draft');
+    if (draftClear.error) setError('Sua publicação foi enviada, mas não foi possível apagar o rascunho salvo neste aparelho.');
     if (onServicePublish) {
       setListings(previous => [fromDatabase(created), ...previous.filter(entry => entry.id !== created.id)]);
       setNotice('Seu serviço foi publicado! Ele pode receber avaliações com o tempo.');
@@ -427,7 +459,7 @@ function App() {
 
     {!online && <div className="status-bar">Você está offline. Algumas informações podem não estar disponíveis.</div>}
     {isDemo && <div className="demo-bar"><span>✦</span> Demonstração: anúncios são fictícios. Contatos e publicações são só testes neste aparelho.</div>}
-    {notice && <div className="feedback" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Fechar"><X size={18} /></button></div>}
+    {notice && <div className="feedback" role="status">{notice}{updateWorker && <button className="update-action" onClick={() => { updateRequested.current = true; updateWorker.postMessage({ type: 'SKIP_WAITING' }); }}>Atualizar agora</button>}<button onClick={() => { setNotice(''); setUpdateWorker(null); }} aria-label="Fechar"><X size={18} /></button></div>}
     {error && <div className="feedback error" role="alert">{error}<button onClick={() => setError('')} aria-label="Fechar"><X size={18} /></button></div>}
 
     <main className="container">
@@ -525,7 +557,7 @@ function App() {
       {route.startsWith('/publicacao/') && <section className="page-panel detail-panel"><button className="back-link" onClick={() => navigate('/explorar')}><ArrowLeft size={17} /> Voltar para explorar</button>{loading || detailLoading ? <p>Carregando...</p> : item ? <>{isDemo && <p className="example-label">EXEMPLO DE DEMONSTRAÇÃO · NÃO É UM ANÚNCIO REAL</p>}<p className="eyebrow">{categoryById(item.category)?.name}</p><h1>{item.title}</h1>{item.image && <img className="detail-image" src={item.image} alt="" />}<p className="detail-location"><MapPin size={17} /> {item.location || 'Ponto Chique'}</p><p className="detail-description">{item.description}</p>{isDemo && <div className="example-explanation"><strong>Este é apenas um exemplo.</strong><p>{item.localOnly ? 'Você criou este teste. Ele não foi enviado a ninguém.' : 'Não há uma pessoa ou evento real por trás deste anúncio. Você pode testar os botões com segurança.'}</p></div>}<div className="detail-actions">{isDemo && !item.localOnly && item.category !== 'avisos' && (item.category === 'eventos' ? <button className="primary-button" onClick={() => toggleInterest(item)}><CalendarDays size={18} /> {demo.interested.includes(item.id) ? 'Retirar interesse' : 'Tenho interesse'}</button> : <button className="primary-button" onClick={() => setNotice('Isto é só um teste. Nenhuma mensagem foi enviada e não existe contato real para este exemplo.')}><MessageCircle size={18} /> Testar contato</button>)}<button className="outline-button" onClick={() => toggleFavorite(item.id)}><Heart size={18} fill={savedFavorites.includes(item.id) ? 'currentColor' : 'none'} /> {savedFavorites.includes(item.id) ? 'Salvo' : 'Salvar'}</button>{!item.localOnly && <button className="outline-button" onClick={() => share(item)}><Share2 size={18} /> Compartilhar</button>}{item.localOnly && <button className="outline-button" onClick={() => removeDemoPublication(item)}>Apagar meu exemplo</button>}</div>{isRateable(item) && <RatingPanel entry={item} summary={ratingSummaries[item.id]} selected={selectedRating} setSelected={setSelectedRating} ownRating={ownRating} loading={ratingLoading} saving={ratingSaving} session={session} signIn={signIn} submitRating={submitRating} removeRating={removeRating} />}{item.localOnly && <p className="form-hint">Este exemplo está apenas neste aparelho. Outras pessoas não podem vê-lo.</p>}</> : <><h1>Publicação não encontrada</h1><p>Ela pode ter sido removida ou não estar mais disponível.</p></>}</section>}
       {!knownRoute && <section className="page-panel"><h1>Página não encontrada</h1><button className="outline-button" onClick={() => navigate('/')}>Voltar ao início</button></section>}
 
-      {showInstall && (installPrompt || /iPhone|iPad|iPod/.test(navigator.userAgent)) && <div className="install-note"><div><strong>Leve o Conecta Ponto com você</strong><p>{installPrompt ? 'Instale o aplicativo para acessar mais rápido.' : 'No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.'}</p></div>{installPrompt && <button onClick={async () => { await installPrompt.prompt(); setInstallPrompt(null); }}>Instalar</button>}<button aria-label="Dispensar instruções de instalação" onClick={() => { localStorage.setItem('install-dismissed', '1'); setShowInstall(false); }}><X size={18} /></button></div>}
+      {showInstall && (installPrompt || /iPhone|iPad|iPod/.test(navigator.userAgent)) && <div className="install-note"><div><strong>Leve o Conecta Ponto com você</strong><p>{installPrompt ? 'Instale o aplicativo para acessar mais rápido.' : 'No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.'}</p></div>{installPrompt && <button onClick={async () => { await installPrompt.prompt(); setInstallPrompt(null); }}>Instalar</button>}<button aria-label="Dispensar instruções de instalação" onClick={() => { const result = writeLocalValue('install-dismissed', '1'); if (result.error) setError('Não foi possível salvar esta preferência neste aparelho.'); setShowInstall(false); }}><X size={18} /></button></div>}
     </main>
     <footer><span>Conecta Ponto</span> · Nossa cidade. Nossa comunidade. <span>Feito para conectar pessoas. ♡</span></footer>
     <nav className="mobile-nav" aria-label="Navegação principal">
@@ -546,7 +578,8 @@ function RatingSummary({ summary }) {
 }
 
 function RatingPanel({ entry, summary, selected, setSelected, ownRating, loading, saving, session, signIn, submitRating, removeRating }) {
-  return <>{!isDemo && entry.category === 'servicos' && <div className="service-contact">{entry.contact_whatsapp ? <a className="primary-button" href={`https://wa.me/${entry.contact_whatsapp}?text=${encodeURIComponent(`Olá! Vi seu serviço no Conecta Ponto: ${entry.title}. Gostaria de saber mais.`)}`} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Falar no WhatsApp</a> : <p>A pessoa que anunciou não informou um WhatsApp.</p>}</div>}<section className="rating-panel" aria-labelledby="rating-title">
+  const contactUrl = createWhatsAppUrl(entry.contact_whatsapp, `Olá! Vi seu serviço no Conecta Ponto: ${entry.title}. Gostaria de saber mais.`);
+  return <>{!isDemo && entry.category === 'servicos' && <div className="service-contact">{contactUrl ? <a className="primary-button" href={contactUrl} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Falar no WhatsApp</a> : <p>A pessoa que anunciou não informou um WhatsApp válido.</p>}</div>}<section className="rating-panel" aria-labelledby="rating-title">
     <h2 id="rating-title">Avaliações</h2>
     <RatingSummary summary={summary} />
     {isDemo && <p>As notas são fictícias. Sua avaliação de teste fica só neste aparelho.</p>}
