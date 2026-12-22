@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // Stamps public/sw.js with an id derived from the hashed build output, so a deploy with
@@ -26,14 +26,17 @@ function serviceWorkerBuildId() {
 
 // Link previews (WhatsApp, Facebook) need an absolute image address. With VITE_SITE_URL set
 // at build time, e.g. https://seu-dominio.com.br, "/og.png" becomes a full URL.
-function absoluteShareImage() {
+function absoluteShareImage(siteUrl) {
   return {
     name: 'absolute-share-image',
     transformIndexHtml(html) {
-      const site = (process.env.VITE_SITE_URL || '').replace(/\/+$/, '');
+      const site = (siteUrl || '').replace(/\/+$/, '');
       return site ? html.replace('content="/og.png"', `content="${site}/og.png"`) : html;
     }
   };
 }
 
-export default defineConfig({ plugins: [react(), serviceWorkerBuildId(), absoluteShareImage()] });
+// VITE_SITE_URL comes from the environment or from .env files such as .env.production.
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), serviceWorkerBuildId(), absoluteShareImage(loadEnv(mode, process.cwd(), 'VITE_').VITE_SITE_URL)]
+}));
