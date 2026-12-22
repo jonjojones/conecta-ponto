@@ -134,7 +134,15 @@ const live = {
   markAllRead: () => supabase.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null),
 
   hasCpf: () => supabase.rpc('has_registered_cpf'),
-  registerCpf: cpf => supabase.rpc('register_cpf', { p_cpf: cpf })
+  // register_cpf answers with a status (so failed attempts can be counted); the app keeps
+  // using the error codes it already understands.
+  registerCpf: async cpf => {
+    const { data, error } = await supabase.rpc('register_cpf', { p_cpf: cpf });
+    // null: the database is still on the version that returned nothing and raised errors.
+    if (error || data === 'registered' || data == null) return { data: null, error };
+    const code = { already_registered: 'CPF02', taken: 'CPF03', invalid: '22023', too_many_attempts: 'RATE1' }[data] || 'unknown';
+    return { data: null, error: { code, message: data } };
+  }
 };
 
 function userFrom(session) {
