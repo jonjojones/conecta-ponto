@@ -85,6 +85,7 @@ export function Privacy({ navigate }) {
         <li><strong>Conta Google</strong> (nome, e-mail e foto que o Google informa): para você entrar e para a gente saber quem publicou cada coisa. Seu e-mail não aparece no mural.</li>
         <li><strong>CPF:</strong> só para garantir uma conta por pessoa e evitar perfis falsos. <strong>Não guardamos o número.</strong> Guardamos apenas um código feito a partir dele, que serve para conferir se o mesmo CPF já foi usado em outra conta. Ninguém vê esse código no aplicativo.</li>
         <li><strong>Suas publicações</strong> (título, detalhes, fotos, preço, lugar aproximado e, se você quiser, seu WhatsApp): ficam visíveis para qualquer pessoa no mural, porque esse é o objetivo do mural.</li>
+        <li><strong>Comércios no mapa</strong> (nome, tipo, o que vende, endereço, ponto no mapa, horário e, se você quiser, telefone): ficam visíveis para qualquer pessoa depois que a administração confere. Se você atende em casa, pode marcar só a rua.</li>
         <li><strong>Fotos:</strong> o aplicativo diminui a foto no seu celular antes de enviar, e isso apaga dados escondidos dela, como o lugar onde foi tirada.</li>
         <li><strong>Respostas:</strong> só você e quem publicou veem. Seu WhatsApp aparece para essa pessoa só se você marcar a opção.</li>
         <li><strong>Denúncias:</strong> guardamos quem denunciou, para contar cada pessoa uma vez só. Pelo aplicativo, nem quem publicou nem a administração veem quem foi.</li>
@@ -111,6 +112,7 @@ export function Privacy({ navigate }) {
       <h2>Por quanto tempo</h2>
       <ul>
         <li>Publicações ficam 30 dias no mural. Depois saem do mural, mas continuam guardadas, ligadas à sua conta, até você pedir para apagar.</li>
+        <li>Comércios ficam no mapa até você ou a administração tirarem. Depois de tirados, os dados continuam guardados, ligados à sua conta, até você pedir para apagar.</li>
         <li>As fotos continuam guardadas, num endereço difícil de adivinhar, até serem apagadas a seu pedido. Quando a administração remove uma publicação, as fotos dela são apagadas.</li>
         <li>A conta e o código do CPF ficam até você pedir para apagar a conta.</li>
       </ul>

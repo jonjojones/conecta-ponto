@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, ChevronRight, Gavel, LogOut, MapPin, ShieldCheck } from 'lucide-react';
+import { Bell, ChevronRight, Gavel, LogOut, MapPin, ShieldCheck, Store } from 'lucide-react';
+import { businessStatus } from '../business.js';
 import { api, mode } from '../api.js';
 import { RENEW_WINDOW_DAYS, daysLeft, timeAgo } from '../data.js';
 import { Empty, Tag } from '../ui.jsx';
@@ -21,6 +22,7 @@ export default function Mine({ navigate, user, signIn, signOut, cpfStatus, cpfGa
   const [notifications, setNotifications] = useState([]);
   const [posts, setPosts] = useState([]);
   const [replies, setReplies] = useState([]);
+  const [businesses, setBusinesses] = useState([]);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -28,13 +30,15 @@ export default function Mine({ navigate, user, signIn, signOut, cpfStatus, cpfGa
     let active = true;
     setLoading(true);
     setFailed(false);
-    Promise.all([api.listNotifications(), api.listMyPosts(user), api.listMyReplies()]).then(([notes, mine, answered]) => {
+    Promise.all([api.listNotifications(), api.listMyPosts(user), api.listMyReplies(), api.listMyBusinesses(user)]).then(([notes, mine, answered, shops]) => {
       if (!active) return;
       if (notes.error || mine.error || answered.error) setFailed(true);
       else {
         setNotifications(notes.data || []);
         setPosts(mine.data || []);
         setReplies((answered.data || []).filter(reply => reply.response_status === 'active'));
+        // A failure here only hides the section: the businesses table may not exist yet.
+        setBusinesses(shops.error ? [] : shops.data || []);
       }
       setLoading(false);
     });
@@ -54,7 +58,9 @@ export default function Mine({ navigate, user, signIn, signOut, cpfStatus, cpfGa
       await api.markRead(note.id);
       refreshUnread();
     }
-    navigate(note.notification_type === 'moderation_needed' ? '/moderar' : note.entity_id ? `/p/${note.entity_id}` : '/');
+    navigate(note.notification_type === 'moderation_needed' ? '/moderar'
+      : note.notification_type.startsWith('business_') ? '/mapa'
+        : note.entity_id ? `/p/${note.entity_id}` : '/');
   }
 
   async function markAll() {
@@ -96,6 +102,15 @@ export default function Mine({ navigate, user, signIn, signOut, cpfStatus, cpfGa
                 <span><strong>{reply.request_title}</strong><small>“{reply.message}” · {timeAgo(reply.created_at)}</small></span><ChevronRight size={20} aria-hidden="true" />
               </button>
             </li>)}</ul> : <p className="muted">Você ainda não respondeu a ninguém.</p>}
+          </section>
+
+          <section className="panel">
+            <div className="panel-heading"><h2>Meus comércios</h2><button className="link-button" onClick={() => navigate('/mapa/cadastrar')}>Cadastrar</button></div>
+            {businesses.length ? <ul className="row-list">{businesses.map(business => <li key={business.id}>
+              <button className="row" onClick={() => navigate(`/mapa/cadastrar/${encodeURIComponent(business.id)}`)}>
+                <Store size={20} aria-hidden="true" /><span><strong>{business.name}</strong><small>{businessStatus[business.status]}{business.status === 'rejected' && business.review_note ? ` · ${business.review_note}` : ''}</small></span><ChevronRight size={20} aria-hidden="true" />
+              </button>
+            </li>)}</ul> : <p className="muted">Tem um comércio? Coloque no mapa da cidade.</p>}
           </section>
         </>}
 
