@@ -14,6 +14,7 @@ import './styles.css';
 
 const icons = { Store, Wrench, Sprout, CarFront, BriefcaseBusiness, Tag, CalendarDays, UsersRound, Megaphone, Heart, MapPin };
 const categoryById = id => categories.find(category => category.id === id);
+const publicationColumns = 'id,municipality_id,title,description,category,type,location,created_at,expires_at,author_id,status,contact_whatsapp,request_status,request_urgency,request_budget,request_preferred_contact,request_preferred_at';
 const fromDatabase = row => ({ ...row, subtitle: row.subtitle || categoryById(row.category)?.name, image: null });
 const getRoute = () => window.location.pathname;
 const getSearch = () => window.location.search;
@@ -91,6 +92,7 @@ function App() {
   const [homeContent, setHomeContent] = useState(emptyHomeContent);
   const [homeLoading, setHomeLoading] = useState(Boolean(supabase));
   const [homeFailed, setHomeFailed] = useState(false);
+  const homeLoaded = useRef(false);
   const [error, setError] = useState(configurationError
     ? 'Configuração incompleta: informe a URL e a chave pública do Supabase.'
     : initialDemo.error
@@ -110,6 +112,11 @@ function App() {
   const [dateFilter, setDateFilter] = useState(() => new URLSearchParams(getSearch()).get('desde') || '');
   const [session, setSession] = useState(null);
   const [favorites, setFavorites] = useState([]);
+  const [favoriteListings, setFavoriteListings] = useState([]);
+  const [favoritesLoading, setFavoritesLoading] = useState(false);
+  const [favoritesFailed, setFavoritesFailed] = useState(false);
+  const [favoritesVersion, setFavoritesVersion] = useState(0);
+  const [favoritesFetchedKey, setFavoritesFetchedKey] = useState(null);
   const [myPublications, setMyPublications] = useState([]);
   const [myPublicationsLoading, setMyPublicationsLoading] = useState(false);
   const [myResponses, setMyResponses] = useState([]);
@@ -270,7 +277,7 @@ function App() {
       else setSession(data.session);
     });
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
-    supabase.from('publications').select('id,municipality_id,title,description,category,type,location,created_at,expires_at,author_id,status,contact_whatsapp,request_status,request_urgency,request_budget,request_preferred_contact,request_preferred_at').eq('municipality_id', DEFAULT_MUNICIPALITY_ID).eq('status', 'active').order('created_at', { ascending: false }).limit(100)
+    supabase.from('publications').select(publicationColumns).eq('municipality_id', DEFAULT_MUNICIPALITY_ID).eq('status', 'active').order('created_at', { ascending: false }).limit(100)
       .then(({ data, error: fetchError }) => {
         if (!active) return;
         if (fetchError) setError('Não foi possível carregar as publicações. Tente novamente mais tarde.');
@@ -281,7 +288,9 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!supabase || !onHome) {
+    // Home always refreshes. Explore reuses the same notices and events in its sidebar,
+    // so it loads them only when the visitor arrives without passing through Home.
+    if (!supabase || !(onHome || onExplore && !homeLoaded.current)) {
       setHomeLoading(false);
       return;
     }
@@ -317,6 +326,7 @@ function App() {
         setError('Não foi possível carregar o painel da comunidade. Tente novamente.');
       } else {
         const rows = results.map(result => (result.data || []).map(fromDatabase));
+        homeLoaded.current = true;
         setHomeContent({
           requests: rows[0],
           commerce: rows[1],
@@ -332,7 +342,7 @@ function App() {
     };
     loadHomeContent();
     return () => { active = false; };
-  }, [onHome, discoveryVersion]);
+  }, [onHome, onExplore, discoveryVersion]);
 
   useEffect(() => {
     if (!supabase || (!onExplore && !onCommunity && !onRequests)) return;
@@ -388,6 +398,42 @@ function App() {
   }, [session]);
 
   useEffect(() => {
+    // Saved publications may be older than anything loaded elsewhere, so fetch them by id.
+    if (!supabase || !session || !onFavorites) {
+      setFavoritesLoading(false);
+      return;
+    }
+    const key = favorites.join(',');
+    if (!favorites.length) {
+      setFavoriteListings([]);
+      setFavoritesFetchedKey(key);
+      setFavoritesLoading(false);
+      setFavoritesFailed(false);
+      return;
+    }
+    let active = true;
+    setFavoritesLoading(true);
+    setFavoritesFailed(false);
+    supabase.from('publications')
+      .select(publicationColumns)
+      .in('id', favorites)
+      .eq('municipality_id', DEFAULT_MUNICIPALITY_ID)
+      .order('created_at', { ascending: false })
+      .then(({ data, error: favoritesError }) => {
+        if (!active) return;
+        if (favoritesError) {
+          setFavoritesFailed(true);
+          setError('Não foi possível carregar seus salvos.');
+        } else {
+          setFavoriteListings(data.map(fromDatabase));
+          setFavoritesFetchedKey(key);
+        }
+        setFavoritesLoading(false);
+      });
+    return () => { active = false; };
+  }, [onFavorites, session?.user.id, favorites, favoritesVersion]);
+
+  useEffect(() => {
     if (!supabase || !session || !onProfile) {
       setMyPublications([]);
       setMyPublicationsLoading(false);
@@ -396,7 +442,7 @@ function App() {
     let active = true;
     setMyPublicationsLoading(true);
     supabase.from('publications')
-      .select('id,municipality_id,title,description,category,type,location,created_at,expires_at,author_id,status,contact_whatsapp,request_status,request_urgency,request_budget,request_preferred_contact,request_preferred_at')
+      .select(publicationColumns)
       .eq('author_id', session.user.id)
       .eq('municipality_id', DEFAULT_MUNICIPALITY_ID)
       .order('created_at', { ascending: false })
@@ -517,6 +563,9 @@ function App() {
     : ratingStatus === 'ready' ? summaries : Object.fromEntries(visibleListings.filter(isRateable).map(entry => [entry.id, { status: ratingStatus }])),
   [visibleListings, demo.ratings, summaries, ratingStatus]);
   const savedFavorites = isDemo ? demo.favorites : favorites;
+  const savedEntries = (isDemo ? visibleListings : favoriteListings).filter(entry => savedFavorites.includes(entry.id));
+  const unavailableFavorites = savedFavorites.length - savedEntries.length;
+  const favoritesBusy = !isDemo && (favoritesLoading || favoritesFetchedKey !== favorites.join(','));
   const filtered = useMemo(() => isDemo
     ? filterListings(visibleListings, category, query)
     : discoveryListings, [visibleListings, discoveryListings, category, query]);
@@ -609,7 +658,7 @@ function App() {
     if (listings.some(entry => entry.id === id) || topListings.some(entry => entry.id === id) || directListing?.id === id) { setDetailLoading(false); return; }
     let active = true;
     setDetailLoading(true);
-    supabase.from('publications').select('id,municipality_id,title,description,category,type,location,created_at,expires_at,author_id,status,contact_whatsapp,request_status,request_urgency,request_budget,request_preferred_contact,request_preferred_at').eq('id', id).eq('municipality_id', DEFAULT_MUNICIPALITY_ID).maybeSingle()
+    supabase.from('publications').select(publicationColumns).eq('id', id).eq('municipality_id', DEFAULT_MUNICIPALITY_ID).maybeSingle()
       .then(({ data, error: detailError }) => {
         if (!active) return;
         if (detailError) setError('Não foi possível carregar esta publicação.');
@@ -720,6 +769,10 @@ function App() {
       createdAfter: selectedDate
     }));
     navigate(`${url.pathname}${url.search}`, { preserveScroll });
+  }
+
+  function clearExplore() {
+    explore('', '', { location: '', urgency: '', createdAfter: '' });
   }
 
   function openCommunity(filter = 'all') {
@@ -903,14 +956,15 @@ function App() {
       return;
     }
     const createdId = requestEditingId || result.data;
+    const existing = requestEditingId ? visibleListings.find(entry => entry.id === requestEditingId) : null;
     const created = {
       ...request,
       id: createdId,
       author_id: session.user.id,
       status: 'active',
-      created_at: requestEditingId
-        ? visibleListings.find(entry => entry.id === requestEditingId)?.created_at || new Date().toISOString()
-        : new Date().toISOString()
+      // update_community_request keeps the current status; only a new request starts open.
+      request_status: existing?.request_status || 'open',
+      created_at: existing?.created_at || new Date().toISOString()
     };
     const updateEntries = entries => requestEditingId
       ? entries.map(entry => entry.id === createdId ? { ...entry, ...created } : entry)
@@ -1345,7 +1399,7 @@ function App() {
               </section>
               <section className="listing-section recent-section"><div className="section-heading"><div><p className="eyebrow">PUBLICADO RECENTEMENTE</p><h2>Atividade da comunidade</h2><p>{isDemo ? 'Exemplos fictícios para conhecer a navegação.' : 'Avisos, eventos, oportunidades e novidades locais.'}</p></div><button className="text-link" onClick={() => openCommunity()}>Ver comunidade <ArrowRight size={16} /></button></div>{homeLoading ? <p className="empty">Carregando novidades...</p> : homeFailed ? <p className="empty">Não foi possível carregar as novidades.</p> : recentActivity.length ? <div className="cards-grid">{recentActivity.slice(0, 4).map(entry => <ListingCard key={entry.id} entry={entry} navigate={navigate} favorites={savedFavorites} toggleFavorite={toggleFavorite} summaries={ratingSummaries} />)}</div> : <div className="empty"><UsersRound /><h3>A comunidade ainda não publicou novidades</h3><p>Compartilhe um aviso, evento ou oportunidade para movimentar a cidade.</p><button className="primary-button" onClick={() => navigate('/publicar')}>Publicar algo <ArrowRight size={17} /></button></div>}</section>
             </> : <section className="listing-section">
-              <div className="section-heading"><div><p className="eyebrow">DESCOBERTA LOCAL</p><h2>{categoryById(category)?.name || 'Explore tudo por perto'}</h2><p>{discoveryLoading && !filtered.length ? 'Buscando...' : `${filtered.length} ${filtered.length === 1 ? 'resultado carregado' : 'resultados carregados'}`}</p></div>{category && <button className="text-link" onClick={() => explore('')}>Limpar filtro <X size={15} /></button>}</div>
+              <div className="section-heading"><div><p className="eyebrow">DESCOBERTA LOCAL</p><h2>{categoryById(category)?.name || 'Explore tudo por perto'}</h2><p>{discoveryLoading && !filtered.length ? 'Buscando...' : `${filtered.length} ${filtered.length === 1 ? 'resultado carregado' : 'resultados carregados'}`}</p></div>{category && <button className="text-link" onClick={() => explore('', query, { preserveScroll: true })}>Limpar filtro <X size={15} /></button>}</div>
               <form className="discovery-filters" onSubmit={event => {
                 event.preventDefault();
                 explore(category, query, { location: locationFilter, preserveScroll: true });
@@ -1360,11 +1414,11 @@ function App() {
                   <input value={locationFilter} maxLength={100} onChange={event => setLocationFilter(event.target.value)} placeholder="Bairro ou comunidade" />
                 </label>
                 <button className="primary-button" type="submit"><Search size={17} /> Aplicar filtros</button>
-                <button className="outline-button" type="button" onClick={() => explore('', '')}>Limpar</button>
+                <button className="outline-button" type="button" onClick={clearExplore}>Limpar</button>
                 <button className="outline-button filter-share" type="button" onClick={shareDiscovery}><Share2 size={17} /> Compartilhar busca</button>
               </form>
               {category === 'servicos' && <p className="service-discovery-note">Profissionais independentes também podem divulgar serviços. <button onClick={() => navigate('/oferecer-servico')}>Anunciar meu serviço <ArrowRight size={16} /></button></p>}
-              {discoveryFailed ? <div className="empty"><Search /><h3>Não foi possível buscar agora</h3><p>Confira sua conexão e tente novamente.</p><button className="outline-button" onClick={() => setDiscoveryVersion(version => version + 1)}>Tentar novamente</button></div> : filtered.length ? <div className="cards-grid">{filtered.map(entry => <ListingCard key={entry.id} entry={entry} navigate={navigate} favorites={savedFavorites} toggleFavorite={toggleFavorite} summaries={ratingSummaries} />)}</div> : discoveryLoading || loading ? <p className="empty">Carregando publicações da comunidade...</p> : <div className="empty"><Search /><h3>{query ? 'Ainda não encontramos isso por aqui' : 'Ainda não há publicações nesta categoria'}</h3><p>{query ? 'Você pode pedir ajuda à comunidade para encontrar o que precisa.' : 'Compartilhe uma novidade para ajudar a movimentar a cidade.'}</p><button className="primary-button" onClick={() => startRequest(query)}><MessageCircle size={18} /> Publicar um pedido</button><button className="outline-button" onClick={() => explore('', '')}>Limpar busca</button></div>}
+              {discoveryFailed ? <div className="empty"><Search /><h3>Não foi possível buscar agora</h3><p>Confira sua conexão e tente novamente.</p><button className="outline-button" onClick={() => setDiscoveryVersion(version => version + 1)}>Tentar novamente</button></div> : filtered.length ? <div className="cards-grid">{filtered.map(entry => <ListingCard key={entry.id} entry={entry} navigate={navigate} favorites={savedFavorites} toggleFavorite={toggleFavorite} summaries={ratingSummaries} />)}</div> : discoveryLoading || loading ? <p className="empty">Carregando publicações da comunidade...</p> : <div className="empty"><Search /><h3>{query ? 'Ainda não encontramos isso por aqui' : 'Ainda não há publicações nesta categoria'}</h3><p>{query ? 'Você pode pedir ajuda à comunidade para encontrar o que precisa.' : 'Compartilhe uma novidade para ajudar a movimentar a cidade.'}</p><button className="primary-button" onClick={() => startRequest(query)}><MessageCircle size={18} /> Publicar um pedido</button><button className="outline-button" onClick={clearExplore}>Limpar busca</button></div>}
               {!isDemo && discoveryHasMore && <button className="outline-button load-more-services" disabled={discoveryLoading} onClick={() => setDiscoveryOffset(offset => offset + 24)}>{discoveryLoading ? 'Carregando...' : 'Ver mais publicações'} <ArrowRight size={17} /></button>}
             </section>}
           </div>
@@ -1552,7 +1606,14 @@ function App() {
           <button className="primary-button" onClick={signIn}>Entrar com Google <ArrowRight size={17} /></button>
         </>}
       </section>}
-      {onFavorites && <section className="page-panel"><p className="eyebrow">SEU ESPAÇO</p><h1>Meus salvos</h1>{isDemo && <p>Estes exemplos estão salvos apenas neste aparelho.</p>}{!isDemo && !session ? <p>Entre na sua conta para ver seus salvos.</p> : savedFavorites.length ? <div className="cards-grid">{visibleListings.filter(entry => savedFavorites.includes(entry.id)).map(entry => <ListingCard key={entry.id} entry={entry} navigate={navigate} favorites={savedFavorites} toggleFavorite={toggleFavorite} summaries={ratingSummaries} ratingStatus={ratingStatus} />)}</div> : <p>Você ainda não salvou nada. Toque no coração para guardar algo aqui.</p>}<button className="outline-button" onClick={() => explore()}>Procurar coisas <ArrowRight size={17} /></button></section>}
+      {onFavorites && <section className="page-panel"><p className="eyebrow">SEU ESPAÇO</p><h1>Meus salvos</h1>{isDemo && <p>Estes exemplos estão salvos apenas neste aparelho.</p>}
+        {!isDemo && !session ? <div className="empty"><Heart /><h3>Entre para ver seus salvos</h3><button className="primary-button" onClick={signIn}>Entrar com Google <ArrowRight size={17} /></button></div>
+          : favoritesFailed ? <div className="empty"><h3>Não foi possível carregar seus salvos</h3><p>Confira sua conexão e tente novamente.</p><button className="outline-button" onClick={() => setFavoritesVersion(version => version + 1)}>Tentar novamente</button></div>
+            : favoritesBusy && !savedEntries.length ? <p className="empty">Carregando seus salvos...</p>
+              : savedEntries.length ? <><div className="cards-grid">{savedEntries.map(entry => <ListingCard key={entry.id} entry={entry} navigate={navigate} favorites={savedFavorites} toggleFavorite={toggleFavorite} summaries={ratingSummaries} />)}</div>{!favoritesBusy && unavailableFavorites > 0 && <p className="form-hint">{unavailableFavorites === 1 ? '1 item salvo não está mais disponível. Ele pode ter sido removido ou ter expirado.' : `${unavailableFavorites} itens salvos não estão mais disponíveis. Eles podem ter sido removidos ou ter expirado.`}</p>}</>
+                : savedFavorites.length ? <p>Os itens que você salvou não estão mais disponíveis. Eles podem ter sido removidos ou ter expirado.</p>
+                  : <p>Você ainda não salvou nada. Toque no coração para guardar algo aqui.</p>}
+        <button className="outline-button" onClick={() => explore()}>Procurar coisas <ArrowRight size={17} /></button></section>}
       {onAnswers && <section className="page-panel narrow">
         <button className="back-link" onClick={() => navigate('/perfil')}><ArrowLeft size={18} /> Meu perfil</button>
         <p className="eyebrow">SUA AJUDA NA COMUNIDADE</p><h1>Minhas respostas</h1>
@@ -1714,7 +1775,7 @@ function ListingCard({ entry, navigate, favorites, toggleFavorite, summaries }) 
       <div className="card-image">{entry.image ? <img src={entry.image} alt="" loading="lazy" /> : <span className={`image-placeholder ${category?.color}`}><Icon size={36} /></span>}<span className="card-category">{isRequest ? `Pedido · ${category?.name}` : category?.name}</span></div>
       {isDemo && <span className="card-demo-label">Exemplo fictício</span>}
       <div className="card-body"><h3>{entry.title}</h3><p>{isRequest ? entry.description : entry.subtitle || category?.name}</p>{isRequest && <span className={`request-status status-${requestStatus}`}>{{
-        open: 'Aberto', in_progress: 'Em andamento', resolved: 'Resolvido', cancelled: 'Encerrado'
+        open: 'Aberto', in_progress: 'Em andamento', resolved: 'Resolvido', cancelled: 'Encerrado', expired: 'Expirado'
       }[requestStatus] || 'Aberto'}</span>}{isRequest && entry.request_urgency === 'urgent' && <span className="request-urgency">Precisa em breve</span>}{isRateable(entry) && <RatingSummary summary={summaries[entry.id]} />}<span className="card-location"><MapPin size={14} /> {entry.location || 'Ponto Chique'}</span></div>
     </button>
     <button className="favorite-button" onClick={() => toggleFavorite(entry.id)} aria-label={`${favorites.includes(entry.id) ? 'Remover dos' : 'Adicionar aos'} favoritos`}><Heart size={18} fill={favorites.includes(entry.id) ? 'currentColor' : 'none'} /></button>
