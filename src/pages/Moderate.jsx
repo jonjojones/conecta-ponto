@@ -17,6 +17,8 @@ export default function Moderate({ navigate, user, signIn, isModerator, notify, 
   useEffect(() => {
     if (!isModerator) { setLoading(false); return; }
     let active = true;
+    // Retry deleting photos of removed posts that an earlier attempt left behind.
+    api.deleteRemovedPhotos().catch(() => {});
     setLoading(true);
     setFailed(false);
     api.moderationQueue().then(({ data, error }) => {
