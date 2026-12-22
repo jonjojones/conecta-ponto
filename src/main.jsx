@@ -8,6 +8,7 @@ import { CpfGate } from './ui.jsx';
 import City from './pages/City.jsx';
 import Mine from './pages/Mine.jsx';
 import Moderate from './pages/Moderate.jsx';
+import { Privacy, Rules, Terms } from './pages/Legal.jsx';
 import Mural from './pages/Mural.jsx';
 import Post from './pages/Post.jsx';
 import Publish from './pages/Publish.jsx';
@@ -22,6 +23,9 @@ function resolve(path) {
   if (match) return { page: 'post', id: decodeURIComponent(match[1]), canonical: `/p/${match[1]}` };
   if (path === '/nossa-cidade') return { page: 'city', canonical: path };
   if (path === '/moderar') return { page: 'moderate', canonical: path };
+  if (path === '/regras') return { page: 'rules', canonical: path };
+  if (path === '/privacidade') return { page: 'privacy', canonical: path };
+  if (path === '/termos') return { page: 'terms', canonical: path };
   return { page: 'notfound', canonical: path };
 }
 
@@ -159,7 +163,7 @@ function App() {
   }
 
   const needsCpf = Boolean(user) && cpfStatus !== 'registered';
-  const cpfGate = purpose => <CpfGate status={cpfStatus} purpose={purpose} onRetry={() => setCpfVersion(value => value + 1)}
+  const cpfGate = purpose => <CpfGate status={cpfStatus} purpose={purpose} navigate={navigate} onRetry={() => setCpfVersion(value => value + 1)}
     onRegistered={() => { setCpfStatus('registered'); setNotice('CPF confirmado. Agora você pode publicar e responder.'); }} />;
   const onCpfMissing = () => { setCpfStatus('missing'); setError('Confirme seu CPF para continuar.'); };
   const shared = { navigate, user, signIn, needsCpf, cpfGate, onCpfMissing, notify: setNotice, fail: setError };
@@ -205,19 +209,28 @@ function App() {
 
     <main className="container">
       {mode === 'broken' ? null
-        : !sessionReady && route.page !== 'mural' ? <p className="loading">Carregando...</p>
+        : !sessionReady && !['mural', 'rules', 'privacy', 'terms', 'city'].includes(route.page) ? <p className="loading">Carregando...</p>
           : route.page === 'mural' ? <Mural navigate={navigate} query={query} setQuery={setQuery} category={category} setCategory={setCategory} notify={setNotice} />
             : route.page === 'publish' ? <Publish {...shared} />
               : route.page === 'post' ? <Post key={route.id} id={route.id} {...shared} />
                 : route.page === 'mine' ? <Mine {...shared} signOut={signOut} cpfStatus={cpfStatus} refreshUnread={refreshUnread} isModerator={isModerator} />
                   : route.page === 'moderate' ? <Moderate {...shared} isModerator={isModerator} />
+                  : route.page === 'rules' ? <Rules navigate={navigate} />
+                  : route.page === 'privacy' ? <Privacy navigate={navigate} />
+                  : route.page === 'terms' ? <Terms navigate={navigate} />
                   : route.page === 'city' ? <City navigate={navigate} />
                     : <div className="page"><h1>Página não encontrada</h1><button className="primary-button" onClick={() => navigate('/')}>Ir para o mural</button></div>}
 
       <footer className="site-footer">
         <svg viewBox="0 0 240 14" aria-hidden="true"><path d="M0 7 q15 -7 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
         <p>Feito em Ponto Chique, MG, à margem direita do Rio São Francisco.</p>
-        <p className="muted">Um mural feito por moradores. Não é um site da Prefeitura. <button className="link-button" onClick={() => navigate('/nossa-cidade')}>Conheça a cidade</button></p>
+        <p className="muted">Um mural feito por moradores. Não é um site da Prefeitura.</p>
+        <nav className="footer-links" aria-label="Sobre o mural">
+          <button className="link-button" onClick={() => navigate('/nossa-cidade')}>Conheça a cidade</button>
+          <button className="link-button" onClick={() => navigate('/regras')}>Regras</button>
+          <button className="link-button" onClick={() => navigate('/privacidade')}>Privacidade</button>
+          <button className="link-button" onClick={() => navigate('/termos')}>Termos</button>
+        </nav>
       </footer>
 
       {showInstall && installPrompt && <div className="install-note">

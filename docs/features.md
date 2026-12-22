@@ -16,6 +16,7 @@ Conecta Ponto is a bulletin board ("mural") for Ponto Chique: residents post wha
 - **Moderation (`/moderar`)**: for accounts in `private.moderators`. Lists reported and hidden posts with reasons and notes (not reporters) and offers "manter" or "remover".
 - **Meus (`/meus`)**: replies and notices received (with unread badge on the tab), my posts and their state (on the mural, leaving soon, in review, removed), my replies, CPF status and sign-out. Links to the city page (`/nossa-cidade`) and, for moderators, to `/moderar`.
 - **CPF**: publishing and replying require registering a CPF once (valid check digits, one account per CPF); enforced by the database.
+- **Rules, privacy and terms** (`/regras`, `/privacidade`, `/termos`): plain-Portuguese drafts, linked from the footer, the CPF step, the publish form, the report form and the sign-in screen. The responsible party (`RESPONSIBLE_NAME`) and contact e-mail (`CONTACT_EMAIL`) are set in `src/data.js`. The texts are drafts and need legal review before launch.
 - **Old addresses** (`/explorar`, `/comunidade`, `/pedidos`, `/publicacao/<id>`, `/perfil…`, `/respostas`, `/notificacoes`, `/favoritos`, `/oferecer-servico`, `/publicar/…`) still open the matching new screen.
 - **Demo**: in development without Supabase settings, fictional posts are shown and everything the visitor does (posts, small copies of photos, replies, reports, CPF confirmation) stays in that browser. The visitor is also the moderator. Typed WhatsApp numbers and CPFs are not stored.
 
