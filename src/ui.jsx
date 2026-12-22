@@ -81,7 +81,9 @@ export function CpfGate({ status, purpose, onRegistered, onRetry, navigate }) {
     const { error } = await api.registerCpf(cpf);
     setSaving(false);
     if (!error || error.code === 'CPF02') { setValue(''); onRegistered(); return; }
-    setFieldError(error.code === 'CPF03'
+    setFieldError(error.code === 'RATE1'
+      ? 'Muitas tentativas hoje. Por segurança, tente de novo amanhã.'
+      : error.code === 'CPF03'
       ? 'Este CPF já está cadastrado em outra conta. Se ele é seu, fale com a administração do Conecta Ponto.'
       : error.code === '22023'
         ? 'Confira o CPF: o número digitado não é válido.'

@@ -81,7 +81,8 @@ export default function Post({ id, navigate, user, signIn, needsCpf, cpfGate, on
     setSaving(false);
     if (error) {
       if (error.code === 'CPF01') { onCpfMissing(); return; }
-      setFormError(error.code === '23505' ? 'Você já respondeu a esta publicação.' : 'Não foi possível enviar. A publicação pode ter sido encerrada.');
+      setFormError(error.code === 'RATE1' ? 'Você já respondeu muitas vezes hoje. Tente de novo amanhã.'
+        : error.code === '23505' ? 'Você já respondeu a esta publicação.' : 'Não foi possível enviar. A publicação pode ter sido encerrada.');
       return;
     }
     setMessage(''); setWhatsapp(''); setShareNumber(false);
@@ -193,7 +194,7 @@ function ReportForm({ post, user, navigate, signIn, needsCpf, cpfGate, onCpfMiss
     setSaving(false);
     if (reportError) {
       if (reportError.code === 'CPF01') { onCpfMissing(); return; }
-      fail('Não foi possível enviar a denúncia. Tente de novo.');
+      fail(reportError.code === 'RATE1' ? 'Você já fez muitas denúncias hoje. Tente de novo amanhã.' : 'Não foi possível enviar a denúncia. Tente de novo.');
       return;
     }
     onDone();
