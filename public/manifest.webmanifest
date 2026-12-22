@@ -1,7 +1,7 @@
 {
   "name": "Conecta Ponto",
   "short_name": "Conecta Ponto",
-  "description": "Nossa cidade. Nossa comunidade.",
+  "description": "O mural de Ponto Chique: quem precisa, quem vende e os avisos da cidade.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#faf8f1",

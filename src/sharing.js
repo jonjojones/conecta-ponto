@@ -1,17 +1,7 @@
 import { normalizeWhatsApp } from './data.js';
 
-export function createPublicationUrl(origin, id) {
-  return new URL(`/publicacao/${encodeURIComponent(id)}`, origin).toString();
-}
-
-export function createDiscoveryUrl(origin, { query = '', category = '', location = '', urgency = '', createdAfter = '', path = '/explorar' } = {}) {
-  const url = new URL(path === '/pedidos' ? '/pedidos' : '/explorar', origin);
-  if (query.trim()) url.searchParams.set('q', query.trim());
-  if (category) url.searchParams.set('categoria', category);
-  if (location.trim()) url.searchParams.set('local', location.trim());
-  if (urgency) url.searchParams.set('urgencia', urgency);
-  if (createdAfter) url.searchParams.set('desde', createdAfter);
-  return url.toString();
+export function createPostUrl(origin, id) {
+  return new URL(`/p/${encodeURIComponent(id)}`, origin).toString();
 }
 
 export function createWhatsAppUrl(phone, message) {
