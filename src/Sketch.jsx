@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
 
-// A hand-drawn view of Ponto Chique: the chapadas on the horizon, the little houses, the
-// square with its trees, benches and lamp posts, the Matriz de Senhora Sant'Ana, and the
+// A hand-drawn view of Ponto Chique: the chapadas on the horizon, the little houses, Praça
+// Santana with its coreto, trees, benches and lamp posts, the Matriz de Senhora Sant'Ana, and the
 // Rio São Francisco with a fishing canoe and a sandbank. Clean shapes go through a
 // turbulence filter so the lines wobble like pencil on paper.
 // The church is drawn from a typical northern Minas parish church, not from a survey of the
@@ -13,7 +13,7 @@ export default function Sketch({ className = '' }) {
   const sky = `sky-${id}`;
   const water = `water-${id}`;
   return <svg className={`sketch ${className}`} viewBox="0 0 1200 380" preserveAspectRatio="xMidYMax slice" role="img"
-    aria-label="Desenho de Ponto Chique: a praça, a Igreja Matriz de Senhora Sant’Ana e o Rio São Francisco">
+    aria-label="Desenho de Ponto Chique: a Praça Santana com o coreto, a Igreja Matriz de Senhora Sant’Ana e o Rio São Francisco">
     <defs>
       <filter id={pencil} x="-5%" y="-5%" width="110%" height="110%">
         <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" />
@@ -50,8 +50,11 @@ export default function Sketch({ className = '' }) {
       <circle cx="120" cy="250" r="22" fill="#b4c08c" opacity=".8" />
       <circle cx="232" cy="246" r="18" fill="#b4c08c" opacity=".8" />
       {/* House walls and roofs */}
-      <rect x="290" y="244" width="58" height="40" fill="#cfe0e6" />
-      <rect x="350" y="250" width="50" height="34" fill="#f2d79b" />
+      <rect x="290" y="244" width="58" height="40" fill="#f6eedc" />
+      <rect x="350" y="250" width="50" height="34" fill="#f2d48f" />
+      {/* Coreto: white posts and a terracotta roof */}
+      <path d="M486 248 C505 242 565 242 584 248 L552 222 Q535 200 518 222 Z" fill="#cd8a69" />
+      <rect x="490" y="276" width="90" height="11" fill="#f3e9d4" />
       <path d="M284 246 L319 224 L354 246 Z M346 252 L375 232 L404 252 Z" fill="#cf8f6c" />
       {/* Church */}
       <rect x="762" y="198" width="150" height="88" fill="#f8f2e4" />
@@ -89,7 +92,14 @@ export default function Sketch({ className = '' }) {
       <path d="M975 286 C972 270 978 258 972 242 M972 260 C962 252 954 254 948 246 M975 256 C986 250 994 252 1000 244" />
       <path d="M942 236 C930 214 952 192 976 198 C992 178 1026 192 1020 216 C1036 230 1022 258 996 252 C982 268 954 262 946 250 C930 252 928 240 942 236 Z" />
       <path d="M1090 286 C1088 256 1094 226 1090 196 M1090 198 C1072 190 1060 196 1050 206 M1090 198 C1076 182 1064 182 1054 186 M1090 198 C1104 182 1118 182 1128 188 M1090 198 C1108 190 1122 196 1130 208 M1090 198 C1088 184 1094 176 1100 172" />
-      <path d="M520 286 L520 276 M560 286 L560 276 M512 276 L568 276 M512 270 L568 270" />
+      <g>
+        <path d="M486 248 C505 242 565 242 584 248 L552 222 Q535 200 518 222 Z M535 206 L535 197 M535 193 m-3 0 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0" strokeWidth="1.9" />
+        <path d="M490 252 L580 252 M518 222 L552 222" opacity=".8" />
+        <path d="M494 252 L494 276 M512 251 L512 276 M535 250 L535 276 M558 251 L558 276 M576 252 L576 276" strokeWidth="1.5" />
+        <path d="M494 266 L576 266 M499 266 L499 276 M504 266 L504 276 M517 266 L517 276 M522 266 L522 276 M527 266 L527 276 M543 266 L543 276 M548 266 L548 276 M553 266 L553 276 M566 266 L566 276 M571 266 L571 276" strokeWidth="1.1" opacity=".85" />
+        <path d="M490 276 L580 276 L580 287 L490 287 Z M528 287 L528 280 L542 280 L542 287" />
+      </g>
+      <path d="M612 293 l10 0 M628 293 l10 0 M644 296 l10 0 M766 293 l10 0 M782 296 l10 0 M798 293 l10 0 M600 307 l12 0 M640 307 l12 0 M700 307 l12 0 M760 307 l12 0 M820 307 l12 0" opacity=".4" />
       <path d="M880 286 L880 276 M920 286 L920 276 M872 276 L928 276 M872 270 L928 270" />
       <path d="M590 286 L590 240 M582 240 L598 240 L594 228 L586 228 Z M845 286 L845 240 M837 240 L853 240 L849 228 L841 228 Z" />
 
