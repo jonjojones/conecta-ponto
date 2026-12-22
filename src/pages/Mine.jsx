@@ -46,6 +46,7 @@ export default function Mine({ navigate, user, signIn, signOut, cpfStatus, cpfGa
     <Empty title="Entre para ver suas coisas" action={<button className="primary-button" onClick={signIn}>Entrar com Google</button>}>
       Aqui ficam suas publicações e as respostas que você recebeu.
     </Empty>
+    <p className="hint centered">Ao entrar, você aceita os <button className="inline-link" onClick={() => navigate('/termos')}>termos de uso</button> e a <button className="inline-link" onClick={() => navigate('/privacidade')}>política de privacidade</button>.</p>
   </div>;
 
   async function openNotification(note) {

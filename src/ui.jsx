@@ -65,7 +65,7 @@ export function Empty({ icon, title, children, action }) {
 }
 
 // Asked once per account, the first time someone publishes or replies.
-export function CpfGate({ status, purpose, onRegistered, onRetry }) {
+export function CpfGate({ status, purpose, onRegistered, onRetry, navigate }) {
   const [value, setValue] = useState('');
   const [fieldError, setFieldError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -92,7 +92,7 @@ export function CpfGate({ status, purpose, onRegistered, onRetry }) {
     <h2>Para {purpose}, confirme seu CPF</h2>
     <p>É só uma vez. Cada CPF pode ter uma conta só, e isso evita perfis falsos.</p>
     <label>CPF<input inputMode="numeric" autoComplete="off" value={value} maxLength={14} onChange={event => { setValue(formatCpfInput(event.target.value)); setFieldError(''); }} placeholder="000.000.000-00" />{fieldError && <small className="field-error">{fieldError}</small>}</label>
-    <p className="hint"><ShieldCheck size={18} aria-hidden="true" /> Ninguém vê seu CPF. Guardamos só um código feito a partir dele, para conferir que não foi usado em outra conta. Ao confirmar, você declara que o CPF é seu.</p>
+    <p className="hint"><ShieldCheck size={18} aria-hidden="true" /> Ninguém vê seu CPF. Guardamos só um código feito a partir dele, para conferir que não foi usado em outra conta. Ao confirmar, você declara que o CPF é seu. {navigate && <button type="button" className="inline-link" onClick={() => navigate('/privacidade')}>Como usamos seus dados</button>}</p>
     <button className="primary-button" disabled={saving}>{saving ? 'Confirmando...' : 'Confirmar CPF'} <ArrowRight size={18} /></button>
   </form>;
 }
