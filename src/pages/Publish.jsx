@@ -67,9 +67,7 @@ export default function Publish({ navigate, user, signIn, needsCpf, cpfGate, onC
     setSaving(false);
     if (error) {
       if (error.code === 'CPF01') { onCpfMissing(); return; }
-      fail(error.code === 'P0001'
-        ? 'Não foi possível publicar seu serviço agora. Tente de novo em alguns minutos.'
-        : error.code === 'photo-upload'
+      fail(error.code === 'photo-upload'
           ? 'Não foi possível enviar as fotos. Confira sua internet ou tente publicar sem fotos.'
           : error.code === 'demo-storage'
             ? 'Este aparelho não tem espaço para guardar o exemplo. Tente com menos fotos.'
@@ -137,6 +135,7 @@ export default function Publish({ navigate, user, signIn, needsCpf, cpfGate, onC
       <label>Seu WhatsApp <span className="optional">(opcional)</span><input type="tel" autoComplete="tel" maxLength={20} value={whatsapp} onChange={event => setWhatsapp(event.target.value)} placeholder="(38) 99999-1234" />{errors.whatsapp && <small className="field-error">{errors.whatsapp}</small>}</label>
       <p className="hint">{whatsapp.trim() ? 'Seu número vai aparecer na publicação para as pessoas chamarem você.' : 'Sem WhatsApp, as pessoas respondem aqui no aplicativo e você vê em “Meus”.'}</p>
       {!user && <p className="hint">Para publicar, você vai entrar com sua conta Google. O que você escreveu fica guardado.</p>}
+      <p className="hint">Ao publicar, você concorda com as <button type="button" className="inline-link" onClick={() => navigate('/regras')}>regras do mural</button> e os <button type="button" className="inline-link" onClick={() => navigate('/termos')}>termos de uso</button>.</p>
       <button className="primary-button" disabled={saving || photoBusy || (user && needsCpf)}>{saving ? (photos.length ? 'Enviando fotos...' : 'Publicando...') : user ? 'Publicar no mural' : 'Entrar e publicar'} <ArrowRight size={20} /></button>
     </form>
   </div>;
