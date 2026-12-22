@@ -77,3 +77,7 @@ Run `npm run build && npm run preview` and use a supported browser on localhost 
 - No server-enforced rate limiting or spam prevention, admin roles or comprehensive Supabase security tests exist. Anonymous browsing exposes public post text and approximate locations by design.
 - A privacy policy, terms of use, LGPD review, administrator verification of official contact information, recovery/backup procedures and an operational moderation process are still required. The city-information page cites official sources; it does not supply official contact details.
 - Installation icons are basic; maskable icons, Apple touch icons, dark mode and comprehensive offline/update testing are not yet complete. Font loading uses Google Fonts with system fallbacks.
+
+## License
+
+Proprietary. Copyright (c) 2026 jon (GitHub: jonjojones). All rights reserved. See [LICENSE](./LICENSE). Third-party dependencies keep their own licenses.

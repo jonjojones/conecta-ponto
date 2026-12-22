@@ -1,0 +1,33 @@
+Conecta Ponto — Proprietary License
+
+Copyright (c) 2026 jon (GitHub: jonjojones). All rights reserved.
+
+This software, including its source code, database migrations, tests,
+documentation, illustrations (including the Ponto Chique sketch and the
+link-preview image) and all other files in this repository (together, the
+"Software"), is proprietary and confidential.
+
+No license or right is granted to any person to use, copy, modify, merge,
+publish, distribute, sublicense, sell, host, deploy or create derivative works
+of the Software, in whole or in part, by any means, without the prior written
+permission of the copyright holder.
+
+Access to this repository does not grant any of the rights above. Anyone who
+receives access must keep the Software confidential and use it only as
+expressly authorized in writing by the copyright holder.
+
+Third-party components used by the Software (such as React, Vite, Supabase
+client libraries and lucide-react, installed through npm, and fonts served by
+Google Fonts) remain under their own licenses, which this license does not
+change.
+
+Content that users publish through the service (posts, photos and replies)
+is governed by the service's terms of use, not by this license.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF
+OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+For permission requests, contact brasil.legal.projeto@gmail.com.
