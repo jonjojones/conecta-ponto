@@ -67,8 +67,10 @@ export default function Publish({ navigate, user, signIn, needsCpf, cpfGate, onC
     setSaving(false);
     if (error) {
       if (error.code === 'CPF01') { onCpfMissing(); return; }
-      fail(error.code === 'photo-upload'
-          ? 'Não foi possível enviar as fotos. Confira sua internet ou tente publicar sem fotos.'
+      fail(error.code === 'RATE1'
+        ? 'Você já publicou 5 vezes nas últimas 24 horas. Tente de novo amanhã.'
+        : error.code === 'photo-upload'
+          ? 'Não foi possível enviar as fotos. Confira sua internet, tente mais tarde (o limite é de 20 fotos por dia) ou publique sem fotos.'
           : error.code === 'demo-storage'
             ? 'Este aparelho não tem espaço para guardar o exemplo. Tente com menos fotos.'
             : 'Não foi possível publicar. Confira sua internet e tente de novo.');
