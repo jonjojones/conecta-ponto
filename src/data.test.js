@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { categories, demoListings, expandSearchTerms, filterListings, normalize, normalizeWhatsApp, validateListing } from './data.js';
+import { categories, demoListings, expandSearchTerms, filterListings, normalize, normalizeWhatsApp, validateListing, normalizeCpf, formatCpfInput } from './data.js';
 
 test('search ignores accents and filters by category', () => {
   assert.equal(normalize('  PÃO  '), 'pao');
@@ -41,4 +41,24 @@ test('WhatsApp numbers require a Brazilian area code and normalize formatting', 
   assert.equal(normalizeWhatsApp('(55) 3333-1234'), '555533331234');
   assert.equal(normalizeWhatsApp('12345'), null);
   assert.equal(normalizeWhatsApp(null), null);
+});
+
+test('CPF validation accepts valid check digits with or without formatting', () => {
+  assert.equal(normalizeCpf('529.982.247-25'), '52998224725');
+  assert.equal(normalizeCpf('52998224725'), '52998224725');
+  assert.equal(normalizeCpf(' 111.444.777-35 '), '11144477735');
+  assert.equal(normalizeCpf('529.982.247-24'), null);
+  assert.equal(normalizeCpf('111.111.111-11'), null);
+  assert.equal(normalizeCpf('5299822472'), null);
+  assert.equal(normalizeCpf('abc52998224725'), null);
+  assert.equal(normalizeCpf('529.982.247/25'), null);
+  assert.equal(normalizeCpf(null), null);
+});
+
+test('CPF input is masked progressively and capped at 11 digits', () => {
+  assert.equal(formatCpfInput('529'), '529');
+  assert.equal(formatCpfInput('5299'), '529.9');
+  assert.equal(formatCpfInput('5299822'), '529.982.2');
+  assert.equal(formatCpfInput('52998224725999'), '529.982.247-25');
+  assert.equal(formatCpfInput('529.982.247-25'), '529.982.247-25');
 });

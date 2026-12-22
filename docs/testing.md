@@ -16,9 +16,10 @@ psql -v ON_ERROR_STOP=1 -f supabase/tests/ratings.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/service_offers.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/community.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/community_release.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/auto_approve_and_cpf.sql
 ```
 
-Run them only against a fresh, disposable PostgreSQL database as a sufficiently privileged user. They create mock auth roles/schema; `community_release.sql` applies all migrations and tests request persistence, filtered search, private responses, duplicate response prevention, notification privacy, ownership, lifecycle transitions, and expiry. The service-offer script also waits for its scheduled cleanup. These tests are not a substitute for testing the hosted Supabase project. The new community release SQL test has not been run in this environment.
+Run them only against a fresh, disposable PostgreSQL database as a sufficiently privileged user. They create mock auth roles/schema and need the `pg_cron` and `pg_trgm` extensions. `community_release.sql` applies the migrations up to the community release and tests request persistence, filtered search, private responses, duplicate response prevention, notification privacy, ownership, lifecycle transitions, and expiry. The service-offer script also waits for its scheduled cleanup. These tests are not a substitute for testing the hosted Supabase project. `auto_approve_and_cpf.sql` applies every migration and tests immediate publication, CPF validation, one-account-per-CPF, keyed CPF storage, and that publishing, responding and rating are refused without a CPF. `ratings.sql`, `community.sql`, `community_release.sql` and `auto_approve_and_cpf.sql` pass on PostgreSQL 17; `service_offers.sql` needs a real `pg_cron` because it waits for the scheduled job.
 
 ## Current gaps
 

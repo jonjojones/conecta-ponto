@@ -18,14 +18,15 @@ The `community_experience` migration adds request creation/response/status RPCs 
 ## Access and lifecycle
 
 - RLS is enabled on municipalities, publications, favorites, ratings, request responses, notifications, and the private audit table.
-- Anonymous and authenticated users can read municipality rows and active, unexpired publications. Authenticated authors can also read their own pending records to see moderation status.
-- Authenticated users can insert their own allowed publications; non-service submissions remain pending. A trigger activates eligible service offers.
+- Anonymous and authenticated users can read municipality rows and active, unexpired publications. Authenticated authors can also read their own non-public records (for example expired requests, or legacy pending rows).
+- Authenticated users can insert their own publications, which are active immediately (`202612220001` changed the status default and approved rows that were still pending). Service offers additionally pass the IP-audit trigger.
+- `private.user_cpf` stores one keyed SHA-256 hash per account (key in `private.cpf_hash_key`), unique across accounts. `register_cpf` validates check digits and registers once; `has_registered_cpf` reports the current account's state. A `check_registered_cpf` trigger on inserts into publications and request responses, and on inserts/updates of ratings, rejects signed-in users without a CPF with SQLSTATE `CPF01` (also when the insert comes from a community RPC).
 - `create_community_request_v2` creates an active request with validated dates and an expiry period from 1 to 90 days. `update_community_request`, `set_community_request_status`, and `renew_community_request` are restricted to the request author.
 - `create_community_request_response` validates request state, blocks the request author, and allows one active response per account. `withdraw_community_request_response` is restricted to the responder. Request authors and responders can read participant responses; anonymous visitors can read only aggregate response counts.
 - `expire_community_requests` transitions expired requests and creates notifications. A `pg_cron` job invokes it every 15 minutes. Response, request-status, renewal, and expiry notifications are written to the recipient-only table.
 - Favorites and individual ratings are limited to the current account. Rating checks prevent self-rating and restrict targets to public commerce/service offers.
 - Public rating access is through aggregates, not raw rating rows.
-- There is no client-facing admin role or moderation API. General pending publications are currently reviewed through privileged Supabase SQL-editor access.
+- There is no client-facing admin role or moderation API. Removing content or resetting a CPF registration requires privileged Supabase SQL-editor access.
 
 ## Compatibility and open work
 

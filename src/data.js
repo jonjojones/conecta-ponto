@@ -117,3 +117,24 @@ export function normalizeWhatsApp(value) {
   if (/^55\d{10,11}$/.test(digits)) return digits;
   return null;
 }
+
+// Mirrors public.is_valid_cpf in the database: formatted or plain digits, valid check digits.
+export function normalizeCpf(value) {
+  if (typeof value !== 'string' || !/^\s*\d{3}\.?\d{3}\.?\d{3}-?\d{2}\s*$/.test(value)) return null;
+  const digits = value.replace(/\D/g, '');
+  if (/^(\d)\1{10}$/.test(digits)) return null;
+  for (const checkPosition of [10, 11]) {
+    let total = 0;
+    for (let index = 1; index < checkPosition; index += 1) total += Number(digits[index - 1]) * (checkPosition + 1 - index);
+    if ((total * 10) % 11 % 10 !== Number(digits[checkPosition - 1])) return null;
+  }
+  return digits;
+}
+
+export function formatCpfInput(value) {
+  const digits = String(value).replace(/\D/g, '').slice(0, 11);
+  return digits
+    .replace(/^(\d{3})(\d)/, '$1.$2')
+    .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
+}
