@@ -66,6 +66,7 @@ svg { flex-shrink: 0; }
 .whatsapp-button { border: 0; background: var(--whatsapp); color: #fff; }
 .reply-button { border: 2px solid var(--green); background: #fff; color: var(--green); }
 .whatsapp-button.large, .reply-button.large { width: 100%; min-height: 56px; font-size: 1.05rem; }
+.link-button.danger { color: #a2391f; }
 .link-button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 6px 0; color: var(--green); font-weight: 700; }
 .back-link { justify-self: start; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 6px 0; color: var(--green); font-weight: 700; }
 
@@ -283,7 +284,7 @@ svg { flex-shrink: 0; }
 .map-place p svg { vertical-align: -3px; margin-right: 2px; }
 .map-place-kind { font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
 .map-place-links { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.map-place-links a:not(.secondary-button) { display: inline-flex; align-items: center; gap: 4px; color: var(--river); font-weight: 700; }
+.map-place-links a:not(.secondary-button):not(.whatsapp-button) { display: inline-flex; align-items: center; gap: 4px; color: var(--river); font-weight: 700; }
 .map-place-source { color: var(--muted); font-size: .85rem; }
 .map-place-source a { color: inherit; }
 .map-list-icon { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; }
@@ -296,3 +297,15 @@ svg { flex-shrink: 0; }
 @media (min-width: 900px) {
   .map-card { position: absolute; left: auto; right: 12px; top: 12px; width: 360px; max-height: calc(100% - 48px); overflow-y: auto; border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 6px 24px rgba(40, 30, 10, .18); }
 }
+
+/* Business form and compact maps */
+.map-frame.compact .sketch-map { height: min(46vh, 340px); aspect-ratio: auto; max-height: none; }
+.map-frame.picking .sketch-map { cursor: crosshair; }
+.map-frame.picking .sketch-map:active { cursor: grabbing; }
+.map-frame { touch-action: none; }
+.map-picked { pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .3)); }
+.spot-field, .kind-field { display: grid; gap: 8px; }
+.kind-field { margin: 0; padding: 0; border: 0; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; }
+.business-form .map-frame, .moderation-item .map-frame { margin-inline: 0; }
+.moderation-shops { display: grid; gap: 12px; }

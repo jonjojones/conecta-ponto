@@ -1,4 +1,5 @@
 import { DEFAULT_MUNICIPALITY_ID, POST_LIFE_DAYS, categoryById, demoPosts, expandSearchTerms, kinds, matchesSearch, normalizeCpf, normalizeWhatsApp, parsePrice, reportReasons } from './data.js';
+import { toBusinessRpc } from './business.js';
 import { blobToDataUrl, shrinkPhoto } from './photos.js';
 import { readLocalValue, writeLocalValue } from './storage.js';
 import { configurationError, supabase } from './supabase.js';
@@ -9,6 +10,7 @@ export const mode = supabase ? 'live' : configurationError ? 'broken' : 'demo';
 
 const postColumns = 'id,title,description,category,type,location,created_at,expires_at,author_id,status,contact_whatsapp,price,request_status,photos';
 const PHOTO_BUCKET = 'post-photos';
+const businessColumns = 'id,owner_id,name,category,description,address,hours,phone,phone_is_whatsapp,lat,lon,status,review_note,created_at,updated_at';
 const daysFromNow = days => new Date(Date.now() + days * 86400000).toISOString();
 
 function toInsert(input) {
@@ -110,6 +112,13 @@ const live = {
     if (!result.error && action === 'remove') await live.deleteRemovedPhotos();
     return result;
   },
+  listBusinesses: () => supabase.from('businesses').select(businessColumns).eq('status', 'active').order('name').limit(500),
+  listMyBusinesses: user => supabase.from('businesses').select(businessColumns).eq('owner_id', user.id).neq('status', 'removed').order('created_at', { ascending: false }),
+  getMyBusiness: (id, user) => supabase.from('businesses').select(businessColumns).eq('id', id).eq('owner_id', user.id).maybeSingle(),
+  saveBusiness: (form, id) => supabase.rpc('save_business', toBusinessRpc(form, id)),
+  removeMyBusiness: id => supabase.rpc('remove_my_business', { p_id: id }),
+  businessQueue: () => supabase.rpc('business_queue'),
+  moderateBusiness: (id, action, note = '') => supabase.rpc('moderate_business', { p_id: id, p_action: action, p_note: note.trim() }),
   // Removed posts' photos are queued in the database; only the Storage API can delete the
   // files, so a moderator's browser does it. Whatever fails stays queued for the next try.
   deleteRemovedPhotos: async () => {
@@ -183,10 +192,11 @@ function loadDemo() {
       replies: Array.isArray(data.replies) ? data.replies : [],
       reports: Array.isArray(data.reports) ? data.reports : [],
       removed: Array.isArray(data.removed) ? data.removed : [],
+      businesses: Array.isArray(data.businesses) ? data.businesses : [],
       cpf: data.cpf === true
     };
   } catch {
-    return { posts: [], replies: [], reports: [], removed: [], cpf: false };
+    return { posts: [], replies: [], reports: [], removed: [], businesses: [], cpf: false };
   }
 }
 
@@ -271,6 +281,33 @@ const demo = {
     return Promise.resolve({ data: null, error });
   },
   deleteRemovedPhotos: () => Promise.resolve({ error: null }),
+  // Demo businesses stay in this browser; the visitor is also the moderator who approves them.
+  listBusinesses: () => ok(loadDemo().businesses.filter(business => business.status === 'active')),
+  listMyBusinesses: () => ok(loadDemo().businesses.filter(business => business.status !== 'removed')),
+  getMyBusiness: id => ok(loadDemo().businesses.find(business => business.id === id) || null),
+  saveBusiness: (form, id) => {
+    const state = loadDemo();
+    if (!state.cpf) return fail('CPF01', 'A registered CPF is required');
+    const rpc = toBusinessRpc(form, id);
+    const fields = { name: rpc.p_name, category: rpc.p_category, description: rpc.p_description, address: rpc.p_address, hours: rpc.p_hours,
+      phone: rpc.p_phone, phone_is_whatsapp: rpc.p_phone_is_whatsapp, lat: rpc.p_lat, lon: rpc.p_lon, status: 'pending', review_note: '', updated_at: new Date().toISOString() };
+    if (!id && state.businesses.filter(business => ['pending', 'active'].includes(business.status)).length >= 3) return fail('RATE1', 'Business limit reached');
+    const businesses = id
+      ? state.businesses.map(business => business.id === id ? { ...business, ...fields } : business)
+      : [{ id: `demo-comercio-${Date.now()}`, owner_id: DEMO_USER.id, created_at: fields.updated_at, ...fields }, ...state.businesses];
+    const error = saveDemo({ ...state, businesses });
+    return Promise.resolve({ data: id || businesses[0].id, error });
+  },
+  removeMyBusiness: id => {
+    const state = loadDemo();
+    return Promise.resolve({ data: null, error: saveDemo({ ...state, businesses: state.businesses.map(business => business.id === id ? { ...business, status: 'removed' } : business) }) });
+  },
+  businessQueue: () => ok(loadDemo().businesses.filter(business => business.status === 'pending')),
+  moderateBusiness: (id, action, note = '') => {
+    const state = loadDemo();
+    const status = { approve: 'active', reject: 'rejected', remove: 'removed' }[action];
+    return Promise.resolve({ data: null, error: saveDemo({ ...state, businesses: state.businesses.map(business => business.id === id ? { ...business, status, review_note: note.trim() } : business) }) });
+  },
   listMyPosts: () => ok(demoAll().filter(post => post.author_id === DEMO_USER.id)),
 
   listReplies: postId => ok(loadDemo().replies.filter(reply => reply.request_id === postId && reply.status === 'active')),
