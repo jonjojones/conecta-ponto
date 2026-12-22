@@ -54,7 +54,7 @@ export function Rules({ navigate }) {
       <h2>Como a gente cuida</h2>
       <ul>
         <li>Viu algo errado? Toque em “Denunciar publicação”. Quem publicou não fica sabendo quem denunciou.</li>
-        <li>Com três denúncias de pessoas diferentes, a publicação sai do mural até a administração olhar.</li>
+        <li>Com três denúncias de pessoas diferentes, com CPF confirmado há pelo menos 7 dias, a publicação sai do mural até a administração olhar. Toda denúncia chega à administração, mesmo as que não tiram a publicação do mural.</li>
         <li>A administração pode manter ou remover a publicação. Quem publicou recebe um aviso em “Meus”.</li>
         <li>Quem insistir em quebrar as regras pode perder a conta.</li>
         <li>Discorda de uma remoção? Escreva para <Contact /> contando o que aconteceu.</li>
