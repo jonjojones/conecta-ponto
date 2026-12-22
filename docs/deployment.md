@@ -15,7 +15,7 @@ npm run build
 npx wrangler deploy
 ```
 
-For Git-connected Workers Builds, use `npm run build` as the build command and `npx wrangler deploy` as the deploy command. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as build-time variables because Vite embeds them into static output. Do not configure a service-role key in the build or Worker.
+For Git-connected Workers Builds, use `npm run build` as the build command and `npx wrangler deploy` as the deploy command. Vite embeds `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_SITE_URL` into the static output at build time; they come from the committed `.env.production` (Cloudflare build variables override them). This Worker has only static assets, so Cloudflare's runtime variables do not apply. The live address is `https://conecta-ponto.brasil-legal-projeto.workers.dev`. Do not configure a service-role key in the build or Worker.
 
 ## Supabase and OAuth
 
