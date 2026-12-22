@@ -67,9 +67,7 @@ export default function Publish({ navigate, user, signIn, needsCpf, cpfGate, onC
     setSaving(false);
     if (error) {
       if (error.code === 'CPF01') { onCpfMissing(); return; }
-      fail(error.code === 'P0001'
-        ? 'Não foi possível publicar seu serviço agora. Tente de novo em alguns minutos.'
-        : error.code === 'photo-upload'
+      fail(error.code === 'photo-upload'
           ? 'Não foi possível enviar as fotos. Confira sua internet ou tente publicar sem fotos.'
           : error.code === 'demo-storage'
             ? 'Este aparelho não tem espaço para guardar o exemplo. Tente com menos fotos.'
