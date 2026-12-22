@@ -209,6 +209,15 @@ svg { flex-shrink: 0; }
 .site-footer svg { width: 120px; height: 14px; }
 .site-footer .link-button { padding: 0; }
 
+/* Rules, privacy and terms */
+.legal .panel ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.5; }
+.legal .panel p { line-height: 1.55; }
+.legal-intro { font-size: 1.05rem; line-height: 1.5; color: #4c4a42; }
+.legal-links, .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
+.legal a { color: var(--green); font-weight: 700; }
+.inline-link { display: inline; border: 0; background: none; padding: 0; color: var(--green); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.hint.centered { justify-content: center; text-align: center; }
+
 /* City */
 .city-sketch { overflow: hidden; border: 1px solid #eadcbf; border-radius: 18px; background: var(--paper); }
 .city-sketch .sketch { height: 200px; }

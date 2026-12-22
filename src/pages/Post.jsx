@@ -171,14 +171,14 @@ export default function Post({ id, navigate, user, signIn, needsCpf, cpfGate, on
       </section>}
 
     {open && !own && (reporting
-      ? <ReportForm post={post} user={user} signIn={signIn} needsCpf={needsCpf} cpfGate={cpfGate} onCpfMissing={onCpfMissing}
+      ? <ReportForm post={post} user={user} navigate={navigate} signIn={signIn} needsCpf={needsCpf} cpfGate={cpfGate} onCpfMissing={onCpfMissing}
         onDone={() => { setReporting(false); notify('Obrigado por avisar. A administração vai olhar esta publicação.'); }}
         onCancel={() => setReporting(false)} fail={fail} />
       : <button className="report-link" onClick={() => setReporting(true)}><Flag size={16} /> Algo errado? Denunciar publicação</button>)}
   </div>;
 }
 
-function ReportForm({ post, user, signIn, needsCpf, cpfGate, onCpfMissing, onDone, onCancel, fail }) {
+function ReportForm({ post, user, navigate, signIn, needsCpf, cpfGate, onCpfMissing, onDone, onCancel, fail }) {
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
@@ -213,7 +213,7 @@ function ReportForm({ post, user, signIn, needsCpf, cpfGate, onCpfMissing, onDon
           </fieldset>
           <label>Quer contar mais? <span className="optional">{reason === 'outro' ? '' : '(opcional)'}</span><textarea rows="2" maxLength={300} value={note} onChange={event => setNote(event.target.value)} placeholder="Ex.: pediu Pix adiantado e não entregou." /></label>
           {error && <p className="field-error" role="alert">{error}</p>}
-          <p className="hint">Quem publicou não fica sabendo quem denunciou. Com três denúncias de pessoas diferentes, a publicação sai do mural até a administração revisar.</p>
+          <p className="hint">Quem publicou não fica sabendo quem denunciou. Com três denúncias de pessoas diferentes, a publicação sai do mural até a administração revisar. <button type="button" className="inline-link" onClick={() => navigate('/regras')}>Ver as regras do mural</button></p>
           <button className="primary-button" disabled={saving}>{saving ? 'Enviando...' : 'Enviar denúncia'}</button>
           <button type="button" className="link-button" onClick={onCancel}>Cancelar</button>
         </form>}
