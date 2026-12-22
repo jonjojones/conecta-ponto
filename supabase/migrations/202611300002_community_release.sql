@@ -540,7 +540,7 @@ set search_path = ''
 as $$
 declare
   request_title text;
-  request_id uuid;
+  renewed_id uuid;
 begin
   if auth.uid() is null then
     raise exception 'Authentication required' using errcode = '42501';
@@ -557,7 +557,7 @@ begin
     and type = 'pedido'
     and status = 'active'
     and request_status in ('resolved', 'cancelled', 'expired', 'open', 'in_progress')
-  returning title, id into request_title, request_id;
+  returning title, id into request_title, renewed_id;
 
   if not found then
     raise exception 'Request not found or not owned by the current user' using errcode = '42501';
@@ -566,12 +566,12 @@ begin
   insert into public.notifications (
     recipient_id, notification_type, entity_id, title, message, event_key
   )
-  select distinct rr.responder_id, 'request_status', request_id,
+  select distinct rr.responder_id, 'request_status', renewed_id,
          'Um pedido foi reaberto',
          'O pedido "' || request_title || '" está aberto novamente.',
-         'request-renewed:' || request_id::text || ':' || pg_catalog.txid_current()::text
+         'request-renewed:' || renewed_id::text || ':' || pg_catalog.txid_current()::text
   from public.request_responses rr
-  where rr.request_id = request_id
+  where rr.request_id = renewed_id
     and rr.status = 'active'
     and rr.responder_id <> auth.uid()
   on conflict (recipient_id, event_key) do nothing;

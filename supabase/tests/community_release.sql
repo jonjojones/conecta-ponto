@@ -82,13 +82,6 @@ begin
         and status = 'active') <> 1 then
     raise exception 'Request response was not persisted';
   end if;
-  if (select count(*) from public.notifications
-      where recipient_id = '00000000-0000-0000-0000-000000000001'
-        and notification_type = 'request_response'
-        and entity_id = current_setting('test.request_id')::uuid
-        and read_at is null) <> 1 then
-    raise exception 'Request author did not receive a persistent notification';
-  end if;
   if public.get_request_response_count(current_setting('test.request_id')::uuid) <> 1 then
     raise exception 'Public response count was not available';
   end if;
@@ -141,6 +134,14 @@ begin
         and status = 'active') <> 1 then
     raise exception 'Request author cannot view responses to their request';
   end if;
+  -- RLS limits notifications to the recipient, and recipient_id is not a granted column.
+  -- The responder withdrew and responded again, so the author has two unread notices.
+  if (select count(*) from public.notifications
+      where notification_type = 'request_response'
+        and entity_id = current_setting('test.request_id')::uuid
+        and read_at is null) <> 2 then
+    raise exception 'Request author did not receive a persistent notification for each response';
+  end if;
   begin
     perform public.create_community_request_response(
       current_setting('test.request_id')::uuid,
@@ -179,11 +180,6 @@ begin
   ) then
     raise exception 'Resolved request appeared in active discovery';
   end if;
-  if (select count(*) from public.notifications
-      where recipient_id = '00000000-0000-0000-0000-000000000002'
-        and notification_type = 'request_status') <> 1 then
-    raise exception 'Responders were not notified of request status change';
-  end if;
   begin
     perform public.set_community_request_status(
       current_setting('test.request_id')::uuid, 'open'
@@ -191,6 +187,17 @@ begin
     raise exception 'Invalid status transition was accepted';
   exception when invalid_parameter_value then null;
   end;
+end $$;
+
+select set_config('test.user_id', '00000000-0000-0000-0000-000000000002', false);
+do $$
+begin
+  -- One notice for in_progress and one for resolved.
+  if (select count(*) from public.notifications
+      where notification_type = 'request_status'
+        and entity_id = current_setting('test.request_id')::uuid) <> 2 then
+    raise exception 'Responders were not notified of each request status change';
+  end if;
 end $$;
 
 reset role;
@@ -208,9 +215,65 @@ begin
     raise exception 'Expired request was not transitioned';
   end if;
   if (select count(*) from public.notifications
-      where recipient_id = '00000000-0000-0000-0000-000000000001'
-        and notification_type = 'request_expired') <> 1 then
+      where notification_type = 'request_expired') <> 1 then
     raise exception 'Request owner was not notified of expiry';
   end if;
 end $$;
+
+select set_config('test.user_id', '00000000-0000-0000-0000-000000000002', false);
+do $$
+begin
+  begin
+    perform public.renew_community_request(current_setting('test.request_id')::uuid, 30);
+    raise exception 'A non-owner renewed the request';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+select set_config('test.user_id', '00000000-0000-0000-0000-000000000001', false);
+select public.renew_community_request(:'request_id'::uuid, 30);
+do $$
+begin
+  if (select count(*) from public.publications
+      where id = current_setting('test.request_id')::uuid
+        and request_status = 'open'
+        and expires_at > now() + interval '29 days') <> 1 then
+    raise exception 'Renewed request was not reopened for the requested period';
+  end if;
+  if (select count(*) from public.search_publications_v2(
+      array['pao'], 'produtos', 'pedido',
+      'c5b8c5e7-383b-4db4-b3f6-a6bc54ee165a', null, null, null, 0, 24
+    ) where id = current_setting('test.request_id')::uuid) <> 1 then
+    raise exception 'Renewed request did not return to active discovery';
+  end if;
+end $$;
+
+select set_config('test.user_id', '00000000-0000-0000-0000-000000000002', false);
+do $$
+begin
+  if (select count(*) from public.notifications
+      where notification_type = 'request_status'
+        and entity_id = current_setting('test.request_id')::uuid
+        and title = 'Um pedido foi reaberto') <> 1 then
+    raise exception 'Responder was not notified that the request was renewed';
+  end if;
+end $$;
+
+-- Since 202611300001, WhatsApp contact is allowed on general offers, not only on services.
+select set_config('test.user_id', '00000000-0000-0000-0000-000000000001', false);
+insert into public.publications (author_id, title, description, category, type, location, contact_whatsapp)
+values (
+  '00000000-0000-0000-0000-000000000001', 'Mercadinho do bairro',
+  'Alimentos e produtos de limpeza para o dia a dia.', 'comercio', 'oferta', 'Centro',
+  '5538999995678'
+);
 reset role;
+do $$
+begin
+  if exists (
+    select 1 from pg_catalog.pg_constraint
+    where conrelid = 'public.publications'::regclass and conname = 'publications_check'
+  ) then
+    raise exception 'The original service-only WhatsApp constraint was not replaced';
+  end if;
+end $$;

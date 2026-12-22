@@ -1,4 +1,6 @@
-const CACHE = 'conecta-shell-v6';
+// The build id placeholder below is replaced at build time (see vite.config.js), so every deploy changes this
+// file: browsers then install the new worker and activate deletes the previous cache.
+const CACHE = 'conecta-shell-__BUILD_ID__';
 const SHELL = ['/', '/icon.svg', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest'];
 
 self.addEventListener('message', event => {
@@ -26,7 +28,11 @@ self.addEventListener('fetch', event => {
   // Only immutable build assets and static images are cached, never API or auth responses.
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/images/') || SHELL.includes(url.pathname)) {
     event.respondWith(caches.match(event.request, { ignoreVary: true }).then(cached => cached || fetch(event.request).then(response => {
-      if (response.ok) caches.open(CACHE).then(cache => cache.put(event.request, response.clone()));
+      // Clone before handing the response to the page, which may start reading its body.
+      if (response.ok) {
+        const copy = response.clone();
+        event.waitUntil(caches.open(CACHE).then(cache => cache.put(event.request, copy)));
+      }
       return response;
     })));
   }
