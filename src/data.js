@@ -13,9 +13,12 @@ export const kinds = {
   aviso: { type: 'anuncio', label: 'Quero dar um aviso', help: 'Evento, achado e perdido, doação ou recado para a cidade.' }
 };
 
-// Suggested when typing where a post is. Free text is still accepted.
-// TODO(local): add the town's real neighbourhoods and rural communities.
-export const places = ['Centro', 'Beira do rio', 'Zona rural'];
+// Suggested when typing where a post is; free text is still accepted. The town has one bairro
+// (Centro); the rural communities are those of the Paróquia Sant'Ana, confirmed locally.
+export const places = [
+  'Centro', 'Praça Santana', 'Beira do rio', 'Zona rural',
+  'Bom Jardim', 'Caraíbas', 'Chiquinha', 'Pé da Serra', 'Repartimento', 'Russão', 'São Francisco', 'São Gregório'
+];
 
 export const DEFAULT_MUNICIPALITY_ID = 'c5b8c5e7-383b-4db4-b3f6-a6bc54ee165a';
 

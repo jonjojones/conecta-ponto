@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { categories, daysLeft, demoPosts, expiryText, greeting, reportReasons, seasonalNote, expandSearchTerms, formatCpfInput, kindOf, matchesSearch, normalize, normalizeCpf, normalizeWhatsApp, parsePrice, postTag, timeAgo, validatePost } from './data.js';
+import { categories, daysLeft, places, demoPosts, expiryText, greeting, reportReasons, seasonalNote, expandSearchTerms, formatCpfInput, kindOf, matchesSearch, normalize, normalizeCpf, normalizeWhatsApp, parsePrice, postTag, timeAgo, validatePost } from './data.js';
 
 test('the mural has exactly five categories', () => {
   assert.deepEqual(categories.map(category => category.id), ['vendas', 'servicos', 'trabalho', 'caronas', 'avisos']);
@@ -98,4 +98,9 @@ test('greeting and seasonal notes follow the local calendar', () => {
   assert.match(seasonalNote(new Date(2027, 0, 6)), /Folia de Reis/);
   assert.match(seasonalNote(new Date(2027, 6, 10)), /Sant’Ana/);
   assert.equal(seasonalNote(new Date(2027, 8, 1)), '');
+});
+
+test('place suggestions are unique and include the centre and the communities', () => {
+  assert.equal(new Set(places).size, places.length);
+  for (const place of ['Centro', 'Praça Santana', 'Repartimento', 'São Gregório']) assert.ok(places.includes(place), place);
 });
