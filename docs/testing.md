@@ -7,7 +7,7 @@ npm test
 npm run build
 ```
 
-`npm test` uses Node's built-in runner against `src/*.test.js`. Current unit coverage includes accent-insensitive filtering, publication input validation, Brazilian WhatsApp normalization and URL construction, safe draft restoration/storage failures, request draft compatibility, discovery URL sharing, and rating calculations.
+`npm test` uses Node's built-in runner against `src/*.test.js`. Current unit coverage includes the five categories and post tags, accent-insensitive search with synonyms, post validation, price parsing, CPF and WhatsApp normalization, expiry wording, report reasons, the greeting and seasonal notes, post and WhatsApp URLs, and safe draft storage.
 
 The SQL policy scripts are separate:
 
@@ -16,9 +16,12 @@ psql -v ON_ERROR_STOP=1 -f supabase/tests/ratings.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/service_offers.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/community.sql
 psql -v ON_ERROR_STOP=1 -f supabase/tests/community_release.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/auto_approve_and_cpf.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/bulletin_board.sql
+psql -v ON_ERROR_STOP=1 -f supabase/tests/photos_expiry_reports.sql
 ```
 
-Run them only against a fresh, disposable PostgreSQL database as a sufficiently privileged user. They create mock auth roles/schema; `community_release.sql` applies all migrations and tests request persistence, filtered search, private responses, duplicate response prevention, notification privacy, ownership, lifecycle transitions, and expiry. The service-offer script also waits for its scheduled cleanup. These tests are not a substitute for testing the hosted Supabase project. The new community release SQL test has not been run in this environment.
+Run them only against a fresh, disposable PostgreSQL database as a sufficiently privileged user. They create mock auth roles/schema and need the `pg_cron` and `pg_trgm` extensions. `community_release.sql` applies the migrations up to the community release and tests request persistence, filtered search, private responses, duplicate response prevention, notification privacy, ownership, lifecycle transitions, and expiry. The service-offer script also waits for its scheduled cleanup. These tests are not a substitute for testing the hosted Supabase project. `auto_approve_and_cpf.sql` tests immediate publication, CPF validation, one-account-per-CPF, keyed CPF storage, and that publishing, responding and rating are refused without a CPF. `bulletin_board.sql` applies every migration and tests the category mapping, prices, the newest-first mural and its filters, private replies on any post, notifications, and closing posts. `photos_expiry_reports.sql` stubs the parts of Supabase Storage it needs and tests the 30-day expiry, renewal, reminders, upload folder and CPF rules, photo attachment, reports, the three-report hide and the moderation queue. `ratings.sql`, `community.sql`, `community_release.sql`, `auto_approve_and_cpf.sql`, `bulletin_board.sql` and `photos_expiry_reports.sql` pass on PostgreSQL 17; `service_offers.sql` needs a real `pg_cron` because it waits for the scheduled job.
 
 ## Current gaps
 

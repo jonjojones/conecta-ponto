@@ -1,113 +1,177 @@
 export const categories = [
-  { id: 'comercio', name: 'Comércio local', short: 'Comércio', icon: 'Store', color: 'orange' },
-  { id: 'servicos', name: 'Profissionais e serviços', short: 'Serviços', icon: 'Wrench', color: 'blue' },
-  { id: 'produtos', name: 'Produtos', icon: 'Tag', color: 'yellow' },
-  { id: 'produtores', name: 'Produtores rurais', short: 'Produtores', icon: 'Sprout', color: 'green' },
-  { id: 'promocoes', name: 'Ofertas', short: 'Ofertas', icon: 'Tag', color: 'orange' },
-  { id: 'caronas', name: 'Caronas', icon: 'CarFront', color: 'yellow' },
-  { id: 'transporte', name: 'Transporte', icon: 'CarFront', color: 'yellow' },
-  { id: 'empregos', name: 'Empregos', icon: 'BriefcaseBusiness', color: 'purple' },
-  { id: 'saude', name: 'Saúde', icon: 'Heart', color: 'pink' },
-  { id: 'servicos_publicos', name: 'Serviços públicos', icon: 'MapPin', color: 'blue' },
-  { id: 'classificados', name: 'Classificados', icon: 'Tag', color: 'pink' },
-  { id: 'eventos', name: 'Eventos', icon: 'CalendarDays', color: 'orange' },
-  { id: 'turismo', name: 'Turismo', icon: 'MapPin', color: 'green' },
-  { id: 'comunidade', name: 'Comunidade', icon: 'UsersRound', color: 'blue' },
-  { id: 'avisos', name: 'Avisos', icon: 'Megaphone', color: 'yellow' }
+  { id: 'vendas', name: 'Vendas', hint: 'Produtos da roça, comida, usados', icon: 'ShoppingBasket', color: 'orange' },
+  { id: 'servicos', name: 'Serviços', hint: 'Eletricista, pedreiro, costura, saúde', icon: 'Wrench', color: 'blue' },
+  { id: 'trabalho', name: 'Trabalho', hint: 'Vagas e quem procura trabalho', icon: 'BriefcaseBusiness', color: 'purple' },
+  { id: 'caronas', name: 'Caronas', hint: 'Caronas, transporte e encomendas', icon: 'CarFront', color: 'yellow' },
+  { id: 'avisos', name: 'Avisos', hint: 'Eventos, achados e perdidos, doações', icon: 'Megaphone', color: 'green' }
 ];
+
+// What a post is: "Preciso" (type pedido), "Ofereço"/"Vendo" (type oferta) or "Aviso" (type anuncio).
+export const kinds = {
+  preciso: { type: 'pedido', label: 'Preciso de algo', help: 'Peça ajuda, um serviço, uma carona ou um produto.' },
+  ofereco: { type: 'oferta', label: 'Quero oferecer ou vender', help: 'Venda algo, ofereça seu serviço, uma vaga ou uma carona.' },
+  aviso: { type: 'anuncio', label: 'Quero dar um aviso', help: 'Evento, achado e perdido, doação ou recado para a cidade.' }
+};
+
+// Suggested when typing where a post is. Free text is still accepted.
+// TODO(local): add the town's real neighbourhoods and rural communities.
+export const places = ['Centro', 'Beira do rio', 'Zona rural'];
 
 export const DEFAULT_MUNICIPALITY_ID = 'c5b8c5e7-383b-4db4-b3f6-a6bc54ee165a';
 
-export const demoListings = import.meta.env?.PROD ? [] : [
-  { id: 'mercado', title: 'Mercadinho da Praça', category: 'comercio', description: 'Um comércio de bairro com alimentos e produtos para o dia a dia.', subtitle: 'Mercado · Alimentos · Bebidas', location: 'Centro', image: '/images/market.jpg', type: 'oferta', demoRating: { count: 18, total: 86 } },
-  { id: 'padaria', title: 'Padaria Pão da Vila', category: 'comercio', description: 'Pães e quitandas feitos com carinho para começar bem o dia.', subtitle: 'Padaria · Quitandas · Lanches', location: 'Centro', image: '/images/bakery.jpg', type: 'oferta', demoRating: { count: 24, total: 117 } },
-  { id: 'mecanica', title: 'Oficina do João', category: 'servicos', description: 'Manutenção e cuidados para o seu veículo.', subtitle: 'Mecânica · Manutenção', location: 'Ponto Chique', image: '/images/mechanic.jpg', type: 'oferta', demoRating: { count: 12, total: 56 } },
-  { id: 'horta', title: 'Horta da Dona Maria', category: 'produtores', description: 'Verduras e legumes fresquinhos produzidos na região.', subtitle: 'Hortaliças · Produtos da roça', location: 'Zona rural', image: '/images/produce.jpg', type: 'oferta' },
-  { id: 'eletricista', title: 'Serviços de eletricista', category: 'servicos', description: 'Instalações e pequenos reparos elétricos. Entre em contato para conversar.', subtitle: 'Reparos · Instalações', location: 'Ponto Chique', image: '/images/construction.jpg', type: 'oferta', demoRating: { count: 7, total: 34 } },
-  { id: 'carona', title: 'Carona para Montes Claros', category: 'caronas', description: 'Procuro companhia para dividir os custos de uma viagem. Combine os detalhes diretamente.', subtitle: 'Viagem compartilhada', location: 'Ponto Chique', type: 'pedido' },
-  { id: 'trabalho', title: 'Oportunidade na agricultura', category: 'empregos', description: 'Trabalho temporário na zona rural. Consulte os detalhes com o responsável.', subtitle: 'Trabalho temporário', location: 'Zona rural', type: 'oferta' },
-  { id: 'doacao', title: 'Doação de livros infantis', category: 'comunidade', description: 'Livros em bom estado procurando uma nova família.', subtitle: 'Doação · Livros', location: 'Centro', type: 'oferta' },
-  { id: 'mesa', title: 'Mesa de madeira', category: 'classificados', description: 'Mesa usada em bom estado para quem precisa.', subtitle: 'Casa · Móveis', location: 'Centro', type: 'oferta' },
-  { id: 'feira', title: 'Feira da comunidade', category: 'eventos', description: 'Um encontro para conhecer os produtores e artesãos da nossa região.', subtitle: 'Feira · Encontro', location: 'Praça central', image: '/images/fair.jpg', type: 'anuncio' },
-  { id: 'aviso', title: 'Encontro da comunidade', category: 'avisos', description: 'Um exemplo de como divulgar uma conversa entre moradores sobre melhorias para a comunidade.', subtitle: 'Aviso de exemplo', location: 'Ponto Chique', type: 'anuncio' },
-  { id: 'encanador', title: 'Encanador para pequenos consertos', category: 'servicos', description: 'Exemplo de serviço para consertar torneiras, canos e vazamentos.', subtitle: 'Encanador · Consertos', location: 'Ponto Chique', type: 'oferta' },
-  { id: 'costura', title: 'Costura e pequenos ajustes', category: 'servicos', description: 'Exemplo de pessoa que faz barras, ajustes e consertos de roupas.', subtitle: 'Costura · Roupas', location: 'Ponto Chique', type: 'oferta' },
-  { id: 'pedreiro', title: 'Pedreiro para reformas', category: 'servicos', description: 'Exemplo de serviço para pequenos reparos e reformas em casa.', subtitle: 'Construção · Reformas', location: 'Zona rural', type: 'oferta' },
-  { id: 'diarista', title: 'Ajuda com limpeza da casa', category: 'servicos', description: 'Exemplo de serviço de limpeza. Os detalhes seriam combinados com a pessoa.', subtitle: 'Limpeza · Diarista', location: 'Ponto Chique', type: 'oferta' },
-  { id: 'ovos', title: 'Ovos caipiras', category: 'produtores', description: 'Exemplo de produto da roça. A quantidade e o preço seriam combinados diretamente.', subtitle: 'Ovos · Produtos da roça', location: 'Zona rural', type: 'oferta' },
-  { id: 'mandioca', title: 'Mandioca da roça', category: 'produtores', description: 'Exemplo de como um produtor poderia divulgar a mandioca disponível.', subtitle: 'Mandioca · Produtos da roça', location: 'Zona rural', type: 'oferta' },
-  { id: 'milho', title: 'Milho verde', category: 'produtores', description: 'Exemplo de produto da roça. Consulte a disponibilidade antes de combinar a retirada.', subtitle: 'Milho · Produtos da roça', location: 'Zona rural', type: 'oferta' },
-  { id: 'queijo', title: 'Queijo caseiro', category: 'produtores', description: 'Exemplo de produto caseiro para mostrar como a comunidade pode encontrar produtores.', subtitle: 'Queijo · Produto caseiro', location: 'Zona rural', type: 'oferta' },
-  { id: 'pirapora', title: 'Carona para Pirapora', category: 'caronas', description: 'Exemplo de carona para dividir os custos de uma viagem. Pessoas adultas combinam os detalhes entre si.', subtitle: 'Carona · Viagem', location: 'Ponto Chique', type: 'oferta' },
-  { id: 'encomenda', title: 'Ajuda para trazer uma encomenda', category: 'caronas', description: 'Exemplo de pedido de ajuda para trazer uma encomenda de outra cidade.', subtitle: 'Pedido · Transporte', location: 'Ponto Chique', type: 'pedido' },
-  { id: 'colheita', title: 'Ajuda na colheita', category: 'empregos', description: 'Exemplo de trabalho temporário na roça. Antes de aceitar uma vaga, confirme as condições diretamente.', subtitle: 'Trabalho na roça · Temporário', location: 'Zona rural', type: 'oferta' },
-  { id: 'procuro-trabalho', title: 'Procuro trabalho como ajudante', category: 'empregos', description: 'Exemplo de pessoa procurando uma oportunidade de trabalho.', subtitle: 'Procuro trabalho', location: 'Ponto Chique', type: 'pedido' },
-  { id: 'bicicleta', title: 'Bicicleta usada', category: 'classificados', description: 'Exemplo de bicicleta usada. O preço e a entrega seriam combinados diretamente.', subtitle: 'Bicicleta · Usada', location: 'Ponto Chique', type: 'oferta' },
-  { id: 'ferramentas', title: 'Ferramentas para a roça', category: 'classificados', description: 'Exemplo de ferramentas usadas à venda ou para troca.', subtitle: 'Ferramentas · Usadas', location: 'Zona rural', type: 'oferta' },
-  { id: 'cao', title: 'Cachorro encontrado', category: 'comunidade', description: 'Exemplo de aviso para ajudar um animal a voltar para sua família.', subtitle: 'Animais · Encontrados', location: 'Ponto Chique', type: 'anuncio' },
-  { id: 'mutirao', title: 'Vamos cuidar da praça?', category: 'comunidade', description: 'Exemplo de convite para moradores se juntarem em uma atividade de cuidado com a praça.', subtitle: 'Ajuda · Voluntariado', location: 'Ponto Chique', type: 'pedido' },
-  { id: 'artesanato', title: 'Artesanato feito à mão', category: 'comercio', description: 'Exemplo de produtos feitos à mão para presentear ou enfeitar a casa.', subtitle: 'Artesanato · Presentes', location: 'Ponto Chique', type: 'oferta' },
-  { id: 'futebol', title: 'Encontro de futebol', category: 'eventos', description: 'Exemplo de evento para mostrar como divulgar uma partida entre moradores. Não é um evento confirmado.', subtitle: 'Esporte · Exemplo de evento', location: 'Ponto Chique', type: 'anuncio' },
-  { id: 'oficina', title: 'Oficina de artesanato', category: 'eventos', description: 'Exemplo de encontro para aprender e compartilhar saberes. Não é um evento confirmado.', subtitle: 'Encontro · Exemplo de evento', location: 'Ponto Chique', type: 'anuncio' }
+export function categoryById(id) {
+  return categories.find(category => category.id === id);
+}
+
+export function kindOf(post) {
+  return post.type === 'pedido' ? 'preciso' : post.type === 'anuncio' ? 'aviso' : 'ofereco';
+}
+
+export function postTag(post) {
+  if (post.type === 'pedido') return 'Preciso';
+  if (post.type === 'anuncio') return 'Aviso';
+  return post.category === 'vendas' ? 'Vendo' : 'Ofereço';
+}
+
+const minutesAgo = (now, minutes) => new Date(now - minutes * 60000).toISOString();
+
+// Fictional posts for the local demonstration (no Supabase configured). Never used in production.
+export function demoPosts(now = Date.now()) {
+  return [
+    { id: 'demo-eletricista', type: 'pedido', category: 'servicos', title: 'Preciso de eletricista', description: 'A luz da cozinha parou de funcionar e o disjuntor desarma. Alguém pode vir olhar esta semana?', location: 'Zona rural', created_at: minutesAgo(now, 35), contact_whatsapp: 'demo', request_status: 'open' },
+    { id: 'demo-queijo', type: 'oferta', category: 'vendas', title: 'Queijo caseiro fresquinho', description: 'Queijo feito na roça toda semana. Entrego no Centro às sextas.', location: 'Zona rural', created_at: minutesAgo(now, 140), contact_whatsapp: 'demo', price: 35 },
+    { id: 'demo-carona', type: 'oferta', category: 'caronas', title: 'Carona para Montes Claros no sábado', description: 'Saio às 6h e volto no fim da tarde. Tenho duas vagas para dividir a gasolina.', location: 'Centro', created_at: minutesAgo(now, 300), contact_whatsapp: 'demo' },
+    { id: 'demo-colheita', type: 'oferta', category: 'trabalho', title: 'Ajuda na colheita de milho', description: 'Trabalho por diária durante duas semanas. Combinar valor e horário.', location: 'Zona rural', created_at: minutesAgo(now, 60 * 20), contact_whatsapp: null },
+    { id: 'demo-cachorro', type: 'anuncio', category: 'avisos', title: 'Cachorro encontrado perto da praça', description: 'Cachorro marrom, manso, com coleira azul. Está comigo até achar a família.', location: 'Praça central', created_at: minutesAgo(now, 60 * 26), contact_whatsapp: 'demo' },
+    { id: 'demo-bicicleta', type: 'oferta', category: 'vendas', title: 'Bicicleta usada', description: 'Bicicleta aro 26 em bom estado, pneus novos.', location: 'Centro', created_at: minutesAgo(now, 60 * 30), contact_whatsapp: null, price: 250 },
+    { id: 'demo-encomenda', type: 'pedido', category: 'caronas', title: 'Alguém vai a Pirapora?', description: 'Preciso trazer um remédio que chegou na farmácia de lá. Pago o favor.', location: 'Centro', created_at: minutesAgo(now, 60 * 50), contact_whatsapp: null, request_status: 'open' },
+    { id: 'demo-costura', type: 'oferta', category: 'servicos', title: 'Costura e ajustes de roupa', description: 'Faço barras, ajustes e consertos. Atendo em casa, no Centro.', location: 'Centro', created_at: minutesAgo(now, 60 * 72), contact_whatsapp: 'demo' },
+    { id: 'demo-trabalho', type: 'pedido', category: 'trabalho', title: 'Procuro trabalho como ajudante', description: 'Tenho experiência em obra e na roça. Posso começar na hora.', location: 'Ponto Chique', created_at: minutesAgo(now, 60 * 96), contact_whatsapp: 'demo', request_status: 'open' },
+    { id: 'demo-feira', type: 'anuncio', category: 'avisos', title: 'Feira da comunidade no domingo', description: 'Produtores e artesãos da região na praça, das 7h às 12h.', location: 'Praça Santana', created_at: minutesAgo(now, 60 * 120), contact_whatsapp: null },
+    { id: 'demo-peixe', type: 'oferta', category: 'vendas', title: 'Peixe fresco do São Francisco', description: 'Curimatã e mandi pescados hoje cedo. Limpo na hora, é só chamar.', location: 'Beira do rio', created_at: minutesAgo(now, 75), contact_whatsapp: 'demo', price: 25 },
+    { id: 'demo-barco', type: 'pedido', category: 'servicos', title: 'Preciso consertar o motor do barco', description: 'Motor de rabeta falhando. Procuro quem entenda de motor de popa aqui perto.', location: 'Beira do rio', created_at: minutesAgo(now, 60 * 8), contact_whatsapp: null, request_status: 'open' }
+  ];
+}
+
+// Every post stays this many days on the mural; its author can renew it.
+export const POST_LIFE_DAYS = 30;
+export const RENEW_WINDOW_DAYS = 7;
+
+export function daysLeft(expiresAt, now = Date.now()) {
+  if (!expiresAt) return null;
+  const left = (new Date(expiresAt).getTime() - now) / 86400000;
+  return Number.isFinite(left) ? Math.ceil(left) : null;
+}
+
+export function expiryText(expiresAt, now = Date.now()) {
+  const left = daysLeft(expiresAt, now);
+  if (left === null) return '';
+  if (left <= 0) return 'Saiu do mural';
+  if (left === 1) return 'Sai do mural amanhã';
+  return `Fica no mural por mais ${left} dias`;
+}
+
+export const reportReasons = [
+  { id: 'golpe', label: 'Parece golpe', help: 'Pede dinheiro adiantado, promete demais, perfil estranho.' },
+  { id: 'ofensivo', label: 'Ofensivo ou desrespeitoso', help: 'Xingamento, preconceito, exposição de alguém.' },
+  { id: 'proibido', label: 'Venda proibida ou perigosa', help: 'Armas, remédios controlados, animais silvestres.' },
+  { id: 'repetido', label: 'Repetido ou propaganda demais', help: 'A mesma coisa publicada várias vezes.' },
+  { id: 'outro', label: 'Outro motivo', help: 'Conte o que aconteceu.' }
 ];
 
+export function greeting(date = new Date()) {
+  const hour = date.getHours();
+  return hour < 5 ? 'Boa noite' : hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+}
+
+// Dates the whole town knows: Folia de Reis (24 Dec to 6 Jan) and July, the month of
+// Senhora Sant'Ana, the patron saint (feast day 26 July).
+export function seasonalNote(date = new Date()) {
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  if ((month === 12 && day >= 24) || (month === 1 && day <= 6)) return 'Tempo de Folia de Reis em Ponto Chique.';
+  if (month === 7) return day <= 26 ? 'Julho é mês de Senhora Sant\u2019Ana, padroeira de Ponto Chique.' : 'Viva Senhora Sant\u2019Ana, padroeira de Ponto Chique!';
+  return '';
+}
+
 export function normalize(value) {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
 const searchAliases = {
-  comercio: ['comercio local', 'loja'],
-  loja: ['comercio', 'comercio local'],
-  profissional: ['servicos', 'autonomo'],
-  profissionais: ['servicos', 'autonomo'],
-  servico: ['profissional', 'servicos'],
-  saude: ['saude', 'medico', 'clinica'],
-  oferta: ['promocoes', 'desconto'],
-  ofertas: ['promocoes', 'desconto'],
-  transporte: ['carona', 'caronas'],
-  turismo: ['passeio', 'visita'],
-  produtor: ['produtores', 'roca'],
-  rural: ['produtores', 'roca'],
-  produto: ['produtos', 'comercio'],
-  promocao: ['promocoes', 'desconto'],
-  descontos: ['desconto', 'promocoes'],
-  eletricista: ['eletrica', 'eletricidade', 'instalacao'],
-  eletrica: ['eletricista', 'eletricidade'],
-  encanador: ['encanamento', 'hidraulica'],
-  encanamento: ['encanador', 'hidraulica'],
-  emprego: ['trabalho', 'vaga'],
-  trabalho: ['emprego', 'vaga'],
-  vaga: ['emprego', 'trabalho']
+  eletricista: ['eletrica', 'luz'],
+  encanador: ['encanamento', 'cano', 'vazamento'],
+  pedreiro: ['obra', 'reforma'],
+  emprego: ['trabalho', 'vaga', 'diaria'],
+  trabalho: ['emprego', 'vaga', 'diaria'],
+  vaga: ['emprego', 'trabalho'],
+  carona: ['viagem', 'transporte'],
+  transporte: ['carona', 'viagem'],
+  roca: ['rural', 'produtor']
 };
 
+const stopWords = new Set(['para', 'com', 'uma', 'uns', 'umas', 'que', 'dos', 'das', 'por', 'pra', 'pro', 'tem', 'quem', 'alguem', 'preciso', 'procuro', 'vendo']);
+
+// The search text, each meaningful word in it, and common synonyms, all accent-free.
+// A post matches when it contains any of them; the mural stays ordered newest first.
 export function expandSearchTerms(value) {
   const search = normalize(value);
   if (!search) return [];
   const terms = new Set([search]);
   for (const word of search.split(/\s+/)) {
+    if (word.length >= 3 && !stopWords.has(word)) terms.add(word);
     for (const alias of searchAliases[word] || []) terms.add(alias);
   }
   return [...terms];
 }
 
-export function filterListings(listings, category, query) {
-  const searchTerms = expandSearchTerms(query);
-  return listings.filter(item => (!category || item.category === category) &&
-    (!searchTerms.length || searchTerms.some(search =>
-      normalize([item.title, item.description, item.subtitle, item.location, categoryById(item.category)?.name]
-        .filter(Boolean).join(' ')).includes(search))));
+export function matchesSearch(post, query) {
+  const terms = expandSearchTerms(query);
+  if (!terms.length) return true;
+  const text = normalize([post.title, post.description, post.location].filter(Boolean).join(' '));
+  return terms.some(term => text.includes(term));
 }
 
-function categoryById(id) {
-  return categories.find(category => category.id === id);
-}
-
-export function validateListing(form) {
+export function validatePost(form) {
   const errors = {};
-  if (form.title.trim().length < 5 || form.title.trim().length > 100) errors.title = 'Informe um título entre 5 e 100 caracteres.';
-  if (form.description.trim().length < 20 || form.description.trim().length > 2000) errors.description = 'Informe uma descrição entre 20 e 2.000 caracteres.';
-  if (!categories.some(category => category.id === form.category)) errors.category = 'Escolha uma categoria.';
+  const title = form.title.trim();
+  const description = form.description.trim();
+  if (!kinds[form.kind]) errors.kind = 'Escolha o tipo de publicação.';
+  if (!categoryById(form.category)) errors.category = 'Escolha uma categoria.';
+  if (title.length < 5 || title.length > 100) errors.title = 'Escreva um título com 5 a 100 letras.';
+  if (description.length < 20 || description.length > 2000) errors.description = 'Conte um pouco mais: de 20 a 2.000 letras.';
+  if (form.location.trim().length > 100) errors.location = 'Use até 100 letras.';
+  if (form.price.trim() && parsePrice(form.price) === null) errors.price = 'Digite um valor como 35 ou 35,50, ou deixe em branco.';
+  if (form.whatsapp.trim() && !normalizeWhatsApp(form.whatsapp)) errors.whatsapp = 'Digite um número com DDD, como (38) 99999-1234.';
   return errors;
+}
+
+// Accepts "35", "35,50", "R$ 1.200,00" or "1200.5"; returns a number or null.
+export function parsePrice(value) {
+  if (typeof value !== 'string') return null;
+  let text = value.replace(/r\$/i, '').replace(/\s/g, '');
+  if (!/^\d[\d.,]*$/.test(text)) return null;
+  if (text.includes(',')) text = text.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(text)) text = text.replace(/\./g, '');
+  const price = Number(text);
+  return Number.isFinite(price) && price >= 0 && price < 100000000 ? Math.round(price * 100) / 100 : null;
+}
+
+export function formatPrice(value) {
+  return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+export function timeAgo(value, now = Date.now()) {
+  const minutes = Math.floor((now - new Date(value).getTime()) / 60000);
+  if (!Number.isFinite(minutes)) return '';
+  if (minutes < 1) return 'agora';
+  if (minutes < 60) return `há ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `há ${hours} h`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return 'ontem';
+  if (days < 30) return `há ${days} dias`;
+  return new Date(value).toLocaleDateString('pt-BR');
 }
 
 export function normalizeWhatsApp(value) {
@@ -116,4 +180,25 @@ export function normalizeWhatsApp(value) {
   if (/^\d{10,11}$/.test(digits)) return `55${digits}`;
   if (/^55\d{10,11}$/.test(digits)) return digits;
   return null;
+}
+
+// Mirrors public.is_valid_cpf in the database: formatted or plain digits, valid check digits.
+export function normalizeCpf(value) {
+  if (typeof value !== 'string' || !/^\s*\d{3}\.?\d{3}\.?\d{3}-?\d{2}\s*$/.test(value)) return null;
+  const digits = value.replace(/\D/g, '');
+  if (/^(\d)\1{10}$/.test(digits)) return null;
+  for (const checkPosition of [10, 11]) {
+    let total = 0;
+    for (let index = 1; index < checkPosition; index += 1) total += Number(digits[index - 1]) * (checkPosition + 1 - index);
+    if ((total * 10) % 11 % 10 !== Number(digits[checkPosition - 1])) return null;
+  }
+  return digits;
+}
+
+export function formatCpfInput(value) {
+  const digits = String(value).replace(/\D/g, '').slice(0, 11);
+  return digits
+    .replace(/^(\d{3})(\d)/, '$1.$2')
+    .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/^(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
 }
