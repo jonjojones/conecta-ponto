@@ -97,6 +97,8 @@ function App() {
   }, []);
 
   useEffect(() => {
+    // Without Supabase settings there is no account to check; keep the configuration message.
+    if (mode === 'broken') { setSessionReady(true); return undefined; }
     let active = true;
     api.getSession().then(({ data, error: sessionError }) => {
       if (!active) return;
