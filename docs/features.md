@@ -1,28 +1,34 @@
 # Feature inventory
 
+Conecta Ponto is a bulletin board ("mural") for Ponto Chique: residents post what they need or offer, and others contact them by WhatsApp or reply in the app.
+
 ## Connected functionality
 
-- The home route (`/`) presents community requests, promotions, events, jobs, notices, rated businesses/services and recent activity from available records, with useful empty states.
-- Unified discovery (`/explorar`) searches businesses, independent services, products, rural producers, promotions, jobs, classifieds, events, notices, and community publications through a paginated Supabase RPC. Search is accent-insensitive, expands common Portuguese terms, and supports category and locality filters. Request discovery (`/pedidos`) adds urgency/date filters and shareable URL-backed search state.
-- The community route (`/comunidade`) presents recent requests and publications with category filters.
-- Authenticated users can create, edit, close, resolve, renew, and expire community requests, respond once to another resident's open request, withdraw a response, and opt in to sharing a Brazilian WhatsApp number. Responses are private to request participants, with public response counts.
-- Request owners receive in-app notifications for responses, status changes, and expiry; active responders receive status/renewal/expiry notifications. `/notificacoes` is recipient-scoped and supports marking notifications read.
-- `/respostas` lists a resident's own responses and supports withdrawal. Request owners can view responses and contact a responder through WhatsApp when the responder explicitly opted in.
-- The publishing hub (`/publicar`) links to request, service, commerce, product, producer, promotion, employment, classified, event and notice forms.
-- All publications are active immediately; owners can find their submissions in `/perfil`. Publishing, responding to requests and rating require a registered CPF (valid check digits, one account per CPF), collected in-app on first use and shown in `/perfil/configuracoes`.
-- Public content can be opened and refreshed through `/publicacao/<id>`. Available WhatsApp links include contextual messages and require a valid, opted-in number.
-- The home route presents live requests, rated local businesses/services, and community activity with useful empty states. Five-item mobile navigation connects Início, Explorar, Publicar, Comunidade and Perfil.
-- Google sign-in, user-scoped favorites and ratings, the PWA shell, and explicit local-only demo interactions remain available.
+- **Mural (`/`)**: newest posts first, five category chips (Vendas, Serviços, Trabalho, Caronas, Avisos) and a search that opens from the header icon. Search is accent-insensitive and expands a few common words (for example *carona* also finds *viagem*). Category and search are kept in the URL (`?categoria=`, `?q=`).
+- **Local look**: the mural opens with a hand-drawn sketch of Ponto Chique (the square, the Matriz de Senhora Sant'Ana and the Rio São Francisco), a greeting by time of day, and a seasonal line during Folia de Reis (24 Dec–6 Jan) and in July, the month of the patron saint. The sketch is an illustration, not a survey of the real buildings. WhatsApp link previews use `public/og.png`.
+- **Posts**: each post is *Preciso* (request), *Vendo/Ofereço* (offer) or *Aviso* (notice), with title, details, up to three photos, optional price on offers, approximate location and an optional WhatsApp number. Posts go live immediately and stay 30 days.
+- **Photos**: shrunk on the phone to at most 1280 px JPEG before upload (which also drops camera metadata such as GPS location), stored in the public `post-photos` bucket under the author's folder.
+- **Contact**: when the author shared a WhatsApp number, the card shows "Chamar no WhatsApp" with a prepared message. Without a number, people reply in the app; replies are private to the replier and the author, who is notified.
+- **Publishing (`/publicar`)**: three steps — kind, category, short form. The draft (without the WhatsApp number) is kept on the device.
+- **Post page (`/p/<id>`)**: photos, full details, WhatsApp contact, sharing to WhatsApp, replying, withdrawing a reply, reporting. The author sees replies, how long the post stays up, can renew it for 30 more days once it is within 7 days of leaving (or after it left), and can close it ("Já resolvi" / "Encerrar").
+- **Expiry**: every post leaves the mural after 30 days. Three days before, the author gets a notification in "Meus".
+- **Reports (`Denunciar`)**: signed-in residents with a CPF pick a reason (golpe, ofensivo, proibido, repetido, outro) and an optional note. Three reports from different people hide the post until a moderator decides. Authors are told when their post is hidden, restored or removed; they never learn who reported.
+- **Moderation (`/moderar`)**: for accounts in `private.moderators`. Lists reported and hidden posts with reasons and notes (not reporters) and offers "manter" or "remover".
+- **Meus (`/meus`)**: replies and notices received (with unread badge on the tab), my posts and their state (on the mural, leaving soon, in review, removed), my replies, CPF status and sign-out. Links to the city page (`/nossa-cidade`) and, for moderators, to `/moderar`.
+- **CPF**: publishing and replying require registering a CPF once (valid check digits, one account per CPF); enforced by the database.
+- **Old addresses** (`/explorar`, `/comunidade`, `/pedidos`, `/publicacao/<id>`, `/perfil…`, `/respostas`, `/notificacoes`, `/favoritos`, `/oferecer-servico`, `/publicar/…`) still open the matching new screen.
+- **Demo**: in development without Supabase settings, fictional posts are shown and everything the visitor does (posts, small copies of photos, replies, reports, CPF confirmation) stays in that browser. The visitor is also the moderator. Typed WhatsApp numbers and CPFs are not stored.
 
-## Partial, placeholder, or absent
+## Removed in the bulletin-board redesign
 
-- Requests have no push/email notifications, provider matching, moderation or reporting. WhatsApp contact is contextual and only available when the relevant participant opts in and supplies a valid number.
-- General publications have no in-app edit/withdrawal workflow, report flow or moderation queue.
-- Businesses, independent professionals and rural producers are discoverable as publications, not dedicated profiles, claims or storefronts.
-- Promotions, events, jobs and classifieds use the shared publication model. There are no event dates/calendar, dedicated job application flow, catalog, inventory, payments, reservations or rides coordination.
-- Notifications are in-app only; there are no push/email alerts or category subscriptions. Demo interactions are browser-local only.
-- Discovery has no typo matching or search suggestions. The UI currently fixes the municipality to Ponto Chique; the database does not enforce municipality membership or tenant isolation.
-- No production AI integration, media uploads, analytics or crawler-readable per-record Open Graph metadata.
-- Municipality selection and RLS-enforced tenant isolation are not implemented. Current searches explicitly filter to Ponto Chique.
+- Home dashboard, separate Explore/Community/Requests pages, the 10-option publishing menu, ratings and favorites. The database tables for ratings and favorites are kept but unused.
 
-See [implementation-plan.md](./implementation-plan.md) for phase status and [security.md](./security.md) for launch limitations.
+## Not implemented
+
+- Editing a post after publishing.
+- Deleting photo files when a post is closed, expires or is removed: the files stay in Storage (at an unguessable address) until deleted from the Supabase dashboard. Photos uploaded for a post that then failed to publish are deleted by the app; if the browser closes mid-way they can remain.
+- Blocking an account. A moderator removes posts; banning a person still needs SQL.
+- Push or e-mail notifications; notifications are in-app only.
+- Tenant isolation for more municipalities; the app is fixed to Ponto Chique.
+
+See [security.md](./security.md) for launch limitations.
