@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CirclePlus, LayoutList, Search, User, X } from 'lucide-react';
+import { CirclePlus, LayoutList, Map as MapIcon, Search, User, X } from 'lucide-react';
 import { api, mode } from './api.js';
 import { categoryById } from './data.js';
 import { readLocalValue, writeLocalValue } from './storage.js';
 import { CpfGate } from './ui.jsx';
 import City from './pages/City.jsx';
+import MapPage from './pages/MapPage.jsx';
 import Mine from './pages/Mine.jsx';
 import Moderate from './pages/Moderate.jsx';
 import { Privacy, Rules, Terms } from './pages/Legal.jsx';
@@ -22,6 +23,7 @@ function resolve(path) {
   const match = path.match(/^\/(?:p|publicacao)\/([^/]+)$/);
   if (match) return { page: 'post', id: decodeURIComponent(match[1]), canonical: `/p/${match[1]}` };
   if (path === '/nossa-cidade') return { page: 'city', canonical: path };
+  if (path === '/mapa') return { page: 'map', canonical: path };
   if (path === '/moderar') return { page: 'moderate', canonical: path };
   if (path === '/regras') return { page: 'rules', canonical: path };
   if (path === '/privacidade') return { page: 'privacy', canonical: path };
@@ -176,6 +178,7 @@ function App() {
 
   const tabs = [
     { page: 'mural', path: '/', label: 'Mural', icon: LayoutList },
+    { page: 'map', path: '/mapa', label: 'Mapa', icon: MapIcon },
     { page: 'publish', path: '/publicar', label: 'Publicar', icon: CirclePlus },
     { page: 'mine', path: '/meus', label: 'Meus', icon: User }
   ];
@@ -209,7 +212,7 @@ function App() {
 
     <main className="container">
       {mode === 'broken' ? null
-        : !sessionReady && !['mural', 'rules', 'privacy', 'terms', 'city'].includes(route.page) ? <p className="loading">Carregando...</p>
+        : !sessionReady && !['mural', 'rules', 'privacy', 'terms', 'city', 'map'].includes(route.page) ? <p className="loading">Carregando...</p>
           : route.page === 'mural' ? <Mural navigate={navigate} query={query} setQuery={setQuery} category={category} setCategory={setCategory} notify={setNotice} />
             : route.page === 'publish' ? <Publish {...shared} />
               : route.page === 'post' ? <Post key={route.id} id={route.id} {...shared} />
@@ -219,6 +222,7 @@ function App() {
                   : route.page === 'privacy' ? <Privacy navigate={navigate} />
                   : route.page === 'terms' ? <Terms navigate={navigate} />
                   : route.page === 'city' ? <City navigate={navigate} />
+                  : route.page === 'map' ? <MapPage navigate={navigate} />
                     : <div className="page"><h1>Página não encontrada</h1><button className="primary-button" onClick={() => navigate('/')}>Ir para o mural</button></div>}
 
       <footer className="site-footer">
