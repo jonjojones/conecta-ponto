@@ -262,7 +262,9 @@ svg { flex-shrink: 0; }
 /* Map page */
 .map-heading { display: grid; gap: 6px; }
 .map-frame { position: relative; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; background: var(--paper); box-shadow: 0 2px 10px rgba(80, 60, 30, .08); }
-.sketch-map { display: block; width: 100%; height: min(64vh, 480px); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.sketch-map { display: block; width: 100%; height: min(64vh, 480px); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+  /* Paper grain: a small tile the browser draws once, instead of a noise filter redrawn on every move. */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .22 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23p)'/%3E%3C/svg%3E") #fbf3e2; }
 .sketch-map:active { cursor: grabbing; }
 .map-street-label { fill: #5a4e3c; font-style: italic; letter-spacing: .02em; paint-order: stroke; stroke: #fffaf0; stroke-width: 2.4px; pointer-events: none; }
 .map-river-label { fill: #2f5f68; font-family: "Bradley Hand", "Segoe Print", "Chalkboard SE", cursive; font-size: 22px; letter-spacing: .12em; pointer-events: none; }
