@@ -13,7 +13,6 @@ Schema is created by the ordered SQL migrations in `supabase/migrations/`. Apply
 - `public.post_reports`: one report per `(post_id, reporter_id)` with reason, note and `resolved_at`. No client can read it; moderators see reasons and notes through `moderation_queue`, never reporter ids.
 - `private.moderators`: accounts that can review reports.
 - `public.notifications`: persistent in-app request response, status-change, expiry, expiry-reminder and moderation notifications. Recipients alone can read and mark their notifications as read.
-- `private.service_submission_audit`: account, publication, reported request IP, and timestamp for service offers; a scheduled job removes rows older than 30 days.
 
 The `community_experience` migration adds request creation/response/status RPCs and accent-insensitive search. The `community_release` migration adds request editing, renewal, expiry, response withdrawal, private responses, persistent notifications, and `search_publications_v2` with category, type, municipality, locality, urgency, and date filters.
 
@@ -21,7 +20,7 @@ The `community_experience` migration adds request creation/response/status RPCs 
 
 - RLS is enabled on municipalities, publications, favorites, ratings, request responses, notifications, and the private audit table.
 - Anonymous and authenticated users can read municipality rows and active, unexpired publications. Authenticated authors can also read their own non-public records (for example expired requests, or legacy pending rows).
-- Authenticated users can insert their own publications, which are active immediately (`202612220001` changed the status default and approved rows that were still pending). Service offers additionally pass the IP-audit trigger.
+- Authenticated users can insert their own publications, which are active immediately (`202612220001` changed the status default and approved rows that were still pending).
 - `202612220002_bulletin_board.sql` limits `category` to `vendas`, `servicos`, `trabalho`, `caronas`, `avisos` (mapping older categories), adds an optional `price` on non-request posts, lets `create_community_request_response` reply to any active post (replies stay private to the replier and author), adds `close_post` for authors and the newest-first `mural_posts` feed RPC. Ratings and favorites tables remain but the app no longer uses them.
 - `private.user_cpf` stores one keyed SHA-256 hash per account (key in `private.cpf_hash_key`), unique across accounts. `register_cpf` validates check digits and registers once; `has_registered_cpf` reports the current account's state. A `check_registered_cpf` trigger on inserts into publications and request responses, and on inserts/updates of ratings, rejects signed-in users without a CPF with SQLSTATE `CPF01` (also when the insert comes from a community RPC).
 - `create_community_request_v2` creates an active request with validated dates and an expiry period from 1 to 90 days. `update_community_request`, `set_community_request_status`, and `renew_community_request` are restricted to the request author.

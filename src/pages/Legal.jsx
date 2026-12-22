@@ -89,14 +89,13 @@ export function Privacy({ navigate }) {
         <li><strong>Respostas:</strong> só você e quem publicou veem. Seu WhatsApp aparece para essa pessoa só se você marcar a opção.</li>
         <li><strong>Denúncias:</strong> guardamos quem denunciou, para contar cada pessoa uma vez só. Pelo aplicativo, nem quem publicou nem a administração veem quem foi.</li>
         <li><strong>Avisos em “Meus”:</strong> respostas recebidas, publicação perto de sair do mural, decisões da administração.</li>
-        <li><strong>Endereço de internet (IP):</strong> quando alguém oferece um serviço, o sistema registra o endereço de internet usado, para investigar abusos. Esse registro é apagado depois de 30 dias e ninguém o vê pelo aplicativo.</li>
         <li><strong>No seu aparelho:</strong> o rascunho da publicação (sem o WhatsApp) e algumas preferências, como avisos que você fechou.</li>
       </ul>
       <p>Não vendemos seus dados, não usamos para propaganda e não fazemos perfil de ninguém.</p>
     </section>
     <section className="panel">
       <h2>Por que podemos usar esses dados</h2>
-      <p>Usamos os dados para prestar o serviço que você pediu ao criar a conta e publicar (LGPD, art. 7º, V) e, no caso do CPF, do IP e das denúncias, para proteger as pessoas do mural contra fraude e abuso (legítimo interesse, art. 7º, IX).</p>
+      <p>Usamos os dados para prestar o serviço que você pediu ao criar a conta e publicar (LGPD, art. 7º, V) e, no caso do CPF e das denúncias, para proteger as pessoas do mural contra fraude e abuso (legítimo interesse, art. 7º, IX).</p>
     </section>
     <section className="panel">
       <h2>Quem mais participa</h2>
@@ -113,7 +112,6 @@ export function Privacy({ navigate }) {
       <ul>
         <li>Publicações ficam 30 dias no mural. Depois saem do mural, mas continuam guardadas, ligadas à sua conta, até você pedir para apagar.</li>
         <li>As fotos continuam guardadas, num endereço difícil de adivinhar, até serem apagadas a seu pedido ou pela administração.</li>
-        <li>O registro de IP é apagado em 30 dias.</li>
         <li>A conta e o código do CPF ficam até você pedir para apagar a conta.</li>
       </ul>
     </section>

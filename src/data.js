@@ -23,7 +23,7 @@ export const places = [
 // Who answers for the mural, and where privacy and moderation requests go (rules, privacy
 // and terms pages). The e-mail must be filled in before launch.
 export const RESPONSIBLE_NAME = 'moradores de Ponto Chique';
-export const CONTACT_EMAIL = '';
+export const CONTACT_EMAIL = 'brasil.legal.projeto@gmail.com';
 export const LEGAL_UPDATED = '22 de dezembro de 2026';
 
 export const DEFAULT_MUNICIPALITY_ID = 'c5b8c5e7-383b-4db4-b3f6-a6bc54ee165a';

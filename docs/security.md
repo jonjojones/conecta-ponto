@@ -11,7 +11,7 @@
 
 ## Remaining risks and required decisions
 
-1. **Reported IP is not verified identity.** The service-offer trigger trusts a `cf-connecting-ip` request-header value, but the browser calls Supabase directly. Verify the exact gateway behavior and prove that client-supplied values are overwritten before relying on the value. Treat this as untrusted data and not as a sanction/rate-limit basis. A trusted server-side submission boundary or removal of this collection may be needed.
+1. **No IP-based controls.** The earlier service-offer IP log was removed (`202612220004`). Abuse control relies on one account per CPF, reports and moderation; there is no rate limiting.
 2. **Limited abuse controls.** Residents can report posts and three reports hide a post for review by a moderator. There is still no rate limiting or spam defense, and a group of three accounts with CPFs could hide a legitimate post until a moderator restores it. Someone must check `/moderar` regularly.
 3. **No tenant isolation.** The current client passes the Ponto Chique municipality ID to discovery and request workflows, but public RLS does not enforce municipality membership and the search RPC accepts a municipality argument. Do not add another municipality until reads, writes, operator access, and tests enforce the intended boundaries.
 4. **User data lifecycle.** Draft privacy, terms and rules pages exist (`/privacidade`, `/termos`, `/regras`), but they have not had legal review. "Moradores de Ponto Chique" is not a legal entity, so the LGPD controller still needs to be a named person or association. Account deletion and export are handled by e-mail requests, not in the app.
