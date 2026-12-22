@@ -48,8 +48,11 @@ create index publications_open_requests_idx
   on public.publications (created_at desc)
   where type = 'pedido' and status = 'active' and request_status in ('open', 'in_progress');
 
+-- 202611270003 declared this check inline on the column, but because it also
+-- references category and type, PostgreSQL named it publications_check.
 alter table public.publications
-  drop constraint publications_contact_whatsapp_check;
+  drop constraint if exists publications_check,
+  drop constraint if exists publications_contact_whatsapp_check;
 
 alter table public.publications
   add constraint publications_contact_whatsapp_check check (
