@@ -105,7 +105,19 @@ const live = {
   reportPost: (id, reason, note) => supabase.rpc('report_post', { p_post_id: id, p_reason: reason, p_note: note.trim() }),
   isModerator: () => supabase.rpc('is_moderator'),
   moderationQueue: () => supabase.rpc('moderation_queue'),
-  moderatePost: (id, action) => supabase.rpc('moderate_post', { p_post_id: id, p_action: action }),
+  moderatePost: async (id, action) => {
+    const result = await supabase.rpc('moderate_post', { p_post_id: id, p_action: action });
+    if (!result.error && action === 'remove') await live.deleteRemovedPhotos();
+    return result;
+  },
+  // Removed posts' photos are queued in the database; only the Storage API can delete the
+  // files, so a moderator's browser does it. Whatever fails stays queued for the next try.
+  deleteRemovedPhotos: async () => {
+    const { data: paths, error } = await supabase.rpc('photos_to_delete');
+    if (error || !paths?.length) return { error };
+    const removed = await supabase.storage.from(PHOTO_BUCKET).remove(paths);
+    return { error: removed.error };
+  },
   listMyPosts: user => supabase.from('publications').select(postColumns)
     .eq('author_id', user.id).eq('municipality_id', DEFAULT_MUNICIPALITY_ID)
     .order('created_at', { ascending: false }).limit(50),
@@ -258,6 +270,7 @@ const demo = {
     });
     return Promise.resolve({ data: null, error });
   },
+  deleteRemovedPhotos: () => Promise.resolve({ error: null }),
   listMyPosts: () => ok(demoAll().filter(post => post.author_id === DEMO_USER.id)),
 
   listReplies: postId => ok(loadDemo().replies.filter(reply => reply.request_id === postId && reply.status === 'active')),
