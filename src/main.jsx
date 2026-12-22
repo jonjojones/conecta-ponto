@@ -5,6 +5,7 @@ import { api, mode } from './api.js';
 import { categoryById } from './data.js';
 import { readLocalValue, writeLocalValue } from './storage.js';
 import { CpfGate } from './ui.jsx';
+import BusinessForm from './pages/BusinessForm.jsx';
 import City from './pages/City.jsx';
 import MapPage from './pages/MapPage.jsx';
 import Mine from './pages/Mine.jsx';
@@ -24,6 +25,8 @@ function resolve(path) {
   if (match) return { page: 'post', id: decodeURIComponent(match[1]), canonical: `/p/${match[1]}` };
   if (path === '/nossa-cidade') return { page: 'city', canonical: path };
   if (path === '/mapa') return { page: 'map', canonical: path };
+  const business = path.match(/^\/mapa\/cadastrar(?:\/([^/]+))?$/);
+  if (business) return { page: 'business', id: business[1] ? decodeURIComponent(business[1]) : '', canonical: path };
   if (path === '/moderar') return { page: 'moderate', canonical: path };
   if (path === '/regras') return { page: 'rules', canonical: path };
   if (path === '/privacidade') return { page: 'privacy', canonical: path };
@@ -176,6 +179,7 @@ function App() {
     if (route.page !== 'mural') navigate('/');
   }
 
+  const activeTab = route.page === 'business' ? 'map' : route.page;
   const tabs = [
     { page: 'mural', path: '/', label: 'Mural', icon: LayoutList },
     { page: 'map', path: '/mapa', label: 'Mapa', icon: MapIcon },
@@ -190,7 +194,7 @@ function App() {
           <img src="/icon.svg" alt="" /><span><strong>Conecta</strong><b>Ponto</b></span>
         </button>
         <nav className="desktop-nav" aria-label="Navegação principal">
-          {tabs.map(tab => <button key={tab.page} className={route.page === tab.page ? 'active' : ''} onClick={() => navigate(tab.path)}>
+          {tabs.map(tab => <button key={tab.page} className={activeTab === tab.page ? 'active' : ''} onClick={() => navigate(tab.path)}>
             <tab.icon size={20} /> {tab.label}{tab.page === 'mine' && unread > 0 && <span className="badge">{unread > 99 ? '99+' : unread}</span>}
           </button>)}
         </nav>
@@ -222,7 +226,8 @@ function App() {
                   : route.page === 'privacy' ? <Privacy navigate={navigate} />
                   : route.page === 'terms' ? <Terms navigate={navigate} />
                   : route.page === 'city' ? <City navigate={navigate} />
-                  : route.page === 'map' ? <MapPage navigate={navigate} />
+                  : route.page === 'map' ? <MapPage navigate={navigate} isModerator={isModerator} notify={setNotice} fail={setError} />
+                  : route.page === 'business' ? <BusinessForm key={route.id} id={route.id} {...shared} />
                     : <div className="page"><h1>Página não encontrada</h1><button className="primary-button" onClick={() => navigate('/')}>Ir para o mural</button></div>}
 
       <footer className="site-footer">
@@ -245,7 +250,7 @@ function App() {
     </main>
 
     <nav className="bottom-nav" aria-label="Navegação principal">
-      {tabs.map(tab => <button key={tab.page} className={`${route.page === tab.page ? 'active' : ''} ${tab.page === 'publish' ? 'publish-tab' : ''}`} onClick={() => navigate(tab.path)}>
+      {tabs.map(tab => <button key={tab.page} className={`${activeTab === tab.page ? 'active' : ''} ${tab.page === 'publish' ? 'publish-tab' : ''}`} onClick={() => navigate(tab.path)}>
         <span className="tab-icon"><tab.icon size={tab.page === 'publish' ? 28 : 24} />{tab.page === 'mine' && unread > 0 && <span className="badge">{unread > 99 ? '99+' : unread}</span>}</span>
         <span>{tab.label}</span>
       </button>)}

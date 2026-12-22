@@ -23,7 +23,8 @@ export const mapCategories = [
   { id: 'educacao', name: 'Escolas', color: '#b7791f' },
   { id: 'seguranca', name: 'Segurança', color: '#2c5282' },
   { id: 'lazer', name: 'Praças e lazer', color: '#6b8e23' },
-  { id: 'transporte', name: 'Balsa', color: '#3a6f79' }
+  { id: 'transporte', name: 'Balsa', color: '#3a6f79' },
+  { id: 'comercio', name: 'Comércio', color: '#8a4f7d' }
 ];
 export const mapCategoryById = id => mapCategories.find(category => category.id === id);
 
@@ -151,19 +152,21 @@ export const SOURCES_CHECKED = 'dezembro de 2026';
 const kx = Math.cos(((MAP_BOUNDS.south + MAP_BOUNDS.north) / 2) * Math.PI / 180);
 const scale = MAP_SIZE.width / ((MAP_BOUNDS.east - MAP_BOUNDS.west) * kx);
 export const toMap = (lat, lon) => [((lon - MAP_BOUNDS.west) * kx) * scale, (MAP_BOUNDS.north - lat) * scale];
+export const fromMap = (x, y) => [MAP_BOUNDS.north - y / scale, MAP_BOUNDS.west + x / scale / kx];
+export const insideMap = (lat, lon) => lat >= MAP_BOUNDS.south && lat <= MAP_BOUNDS.north && lon >= MAP_BOUNDS.west && lon <= MAP_BOUNDS.east;
 
-// One pin per spot: places that share a spot share a pin.
+// One pin per spot: places that share a spot share a pin. Shaped for SketchMap.
 export function mapPins(places) {
   const pins = new Map();
   for (const place of places) {
     if (place.where !== 'exact' && place.where !== 'approx') continue;
     const key = place.spot || place.id;
-    const pin = pins.get(key) || { id: key, xy: toMap(place.lat, place.lon), places: [], approx: false };
+    const pin = pins.get(key) || { id: key, lat: place.lat, lon: place.lon, category: place.category, approx: false, places: [] };
     pin.places.push(place);
     pin.approx = pin.approx || place.where === 'approx';
     pins.set(key, pin);
   }
-  return [...pins.values()];
+  return [...pins.values()].map(pin => ({ ...pin, label: pin.places.map(place => place.name).join(', '), count: pin.places.length }));
 }
 
 export const telLink = phone => `tel:+55${phone.replace(/\D/g, '')}`;
