@@ -111,7 +111,7 @@ export function Privacy({ navigate }) {
       <h2>Por quanto tempo</h2>
       <ul>
         <li>Publicações ficam 30 dias no mural. Depois saem do mural, mas continuam guardadas, ligadas à sua conta, até você pedir para apagar.</li>
-        <li>As fotos continuam guardadas, num endereço difícil de adivinhar, até serem apagadas a seu pedido ou pela administração.</li>
+        <li>As fotos continuam guardadas, num endereço difícil de adivinhar, até serem apagadas a seu pedido. Quando a administração remove uma publicação, as fotos dela são apagadas.</li>
         <li>A conta e o código do CPF ficam até você pedir para apagar a conta.</li>
       </ul>
     </section>
