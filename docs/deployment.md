@@ -24,7 +24,7 @@ Apply migrations in filename order, including both `202611300001_community_exper
 ## Post-deploy checks
 
 - Open and refresh `/`, `/explorar`, `/pedidos`, `/comunidade`, `/publicar`, `/publicar/pedido`, `/publicar/publicacao`, `/oferecer-servico`, `/perfil`, `/perfil/configuracoes`, `/respostas`, `/favoritos`, `/notificacoes`, `/nossa-cidade`, and a `/publicacao/<id>` URL directly.
-- Verify that all migrations are installed, search RPCs return municipality-filtered pages, requests/responses/notifications persist, response messages are private to participants, only owners change request status, and pending general publications remain private to their author.
+- Verify that all migrations are installed, search RPCs return municipality-filtered pages, requests/responses/notifications persist, response messages are private to participants, only owners change request status, new publications are active immediately, and accounts without a registered CPF cannot publish, respond or rate.
 - Confirm public app assets load and that Supabase API/auth responses are not cached by the service worker.
 - Test online install/update and offline shell behavior in supported browsers.
 - Verify the actual network-header provenance used by the service-offer audit before allowing real submissions.

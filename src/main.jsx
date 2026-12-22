@@ -5,7 +5,7 @@ import {
   ChevronDown, ChevronRight, CirclePlus, Compass, Heart, House, MapPin, Megaphone,
   MessageCircle, Search, Share2, ShieldCheck, Sprout, Star, Store, Tag, UsersRound, Wrench, X
 } from 'lucide-react';
-import { categories, DEFAULT_MUNICIPALITY_ID, demoListings, expandSearchTerms, filterListings, normalize, normalizeWhatsApp, validateListing } from './data';
+import { categories, DEFAULT_MUNICIPALITY_ID, demoListings, expandSearchTerms, filterListings, formatCpfInput, normalize, normalizeCpf, normalizeWhatsApp, validateListing } from './data';
 import { demoSummary, isRateable, rankedListings } from './ratings';
 import { createDiscoveryUrl, createPublicationUrl, createWhatsAppShareUrl, createWhatsAppUrl } from './sharing';
 import { readCommunityRequestDraft, readLocalValue, readPublicationDraft, removeLocalValue, writeLocalValue } from './storage';
@@ -111,6 +111,8 @@ function App() {
   const [urgencyFilter, setUrgencyFilter] = useState(() => new URLSearchParams(getSearch()).get('urgencia') || '');
   const [dateFilter, setDateFilter] = useState(() => new URLSearchParams(getSearch()).get('desde') || '');
   const [session, setSession] = useState(null);
+  const [cpfStatus, setCpfStatus] = useState('unknown');
+  const [cpfVersion, setCpfVersion] = useState(0);
   const [favorites, setFavorites] = useState([]);
   const [favoriteListings, setFavoriteListings] = useState([]);
   const [favoritesLoading, setFavoritesLoading] = useState(false);
@@ -173,6 +175,25 @@ function App() {
     setRoute(getRoute());
     setRouteSearch(getSearch());
     if (!preserveScroll) window.scrollTo(0, 0);
+  }
+
+  // Publishing, responding and rating need a registered CPF; the database enforces it too.
+  const needsCpf = !isDemo && Boolean(session) && cpfStatus !== 'registered';
+
+  function cpfMissing(requestError) {
+    if (requestError?.code !== 'CPF01') return false;
+    setCpfStatus('missing');
+    setError('Confirme seu CPF para continuar.');
+    return true;
+  }
+
+  function cpfRegistered() {
+    setCpfStatus('registered');
+    setNotice('CPF confirmado. Agora você pode publicar, responder a pedidos e avaliar.');
+  }
+
+  function cpfGate(purpose) {
+    return <CpfGate status={cpfStatus} purpose={purpose} onRegistered={cpfRegistered} onRetry={() => setCpfVersion(version => version + 1)} />;
   }
 
   function saveDemo(next) {
@@ -396,6 +417,17 @@ function App() {
     });
     return () => { active = false; };
   }, [session]);
+
+  useEffect(() => {
+    if (!supabase || !session) { setCpfStatus('unknown'); return; }
+    let active = true;
+    setCpfStatus('loading');
+    supabase.rpc('has_registered_cpf').then(({ data, error: cpfError }) => {
+      if (!active) return;
+      setCpfStatus(cpfError ? 'error' : data ? 'registered' : 'missing');
+    });
+    return () => { active = false; };
+  }, [session?.user.id, cpfVersion]);
 
   useEffect(() => {
     // Saved publications may be older than anything loaded elsewhere, so fetch them by id.
@@ -724,7 +756,7 @@ function App() {
     if (!session) { setNotice('Entre na sua conta para avaliar.'); return; }
     setRatingSaving(true);
     const { error: saveError } = await supabase.rpc('save_publication_rating', { target_id: item.id, rating: selectedRating });
-    if (saveError) { setError('Não foi possível salvar sua avaliação. Você não pode avaliar seu próprio anúncio.'); setRatingSaving(false); return; }
+    if (saveError) { if (!cpfMissing(saveError)) setError('Não foi possível salvar sua avaliação. Você não pode avaliar seu próprio anúncio.'); setRatingSaving(false); return; }
     setOwnRating(selectedRating);
     if (await refreshRatings([...listings, ...discoveryListings, item])) setNotice('Sua avaliação foi salva. Obrigado!');
     else setNotice('Sua avaliação foi salva, mas não foi possível atualizar as notas na tela.');
@@ -949,7 +981,7 @@ function App() {
         p_contact_whatsapp: contact
       });
     if (result.error) {
-      setError(requestEditingId
+      if (!cpfMissing(result.error)) setError(requestEditingId
         ? 'Não foi possível atualizar seu pedido. Verifique se ele ainda está aberto.'
         : 'Não foi possível publicar seu pedido. Revise as informações e tente novamente.');
       setRequestSaving(false);
@@ -1030,7 +1062,7 @@ function App() {
       p_contact_whatsapp: contact
     });
     if (responseError) {
-      setError(responseError.code === '23505'
+      if (!cpfMissing(responseError)) setError(responseError.code === '23505'
         ? 'Você já respondeu a este pedido.'
         : 'Não foi possível enviar sua resposta. O pedido pode ter sido encerrado.');
       setResponseSaving(false);
@@ -1297,7 +1329,7 @@ function App() {
       .single();
     setSaving(false);
     if (saveError) {
-      setError(onServicePublish && saveError.code === 'P0001'
+      if (!cpfMissing(saveError)) setError(onServicePublish && saveError.code === 'P0001'
         ? 'Não foi possível registrar o endereço de rede com segurança. Seu serviço não foi publicado. Tente novamente ou procure o administrador.'
         : 'Não foi possível enviar sua publicação. Tente novamente.');
       return;
@@ -1306,17 +1338,13 @@ function App() {
     setShowWhatsApp(false); setWhatsApp('');
     const draftClear = removeLocalValue('publication-draft');
     if (draftClear.error) setError('Sua publicação foi enviada, mas não foi possível apagar o rascunho salvo neste aparelho.');
-    if (onServicePublish) {
-      setListings(previous => [fromDatabase(created), ...previous.filter(entry => entry.id !== created.id)]);
-      setNotice('Seu serviço foi publicado! Ele pode receber avaliações com o tempo.');
-      navigate(`/publicacao/${created.id}`);
-    } else {
-      const saved = fromDatabase(created);
-      setMyPublications(previous => [saved, ...previous.filter(entry => entry.id !== saved.id)]);
-      setDirectListing(saved);
-      setNotice('Sua publicação foi enviada para análise. Ela ficará visível para você até ser aprovada.');
-      navigate(`/publicacao/${saved.id}`);
-    }
+    const saved = fromDatabase(created);
+    setListings(previous => [saved, ...previous.filter(entry => entry.id !== saved.id)]);
+    setMyPublications(previous => [saved, ...previous.filter(entry => entry.id !== saved.id)]);
+    setNotice(onServicePublish
+      ? 'Seu serviço foi publicado! Ele pode receber avaliações com o tempo.'
+      : 'Sua publicação já está disponível para a comunidade.');
+    navigate(`/publicacao/${saved.id}`);
   }
 
   return <div className="app">
@@ -1489,6 +1517,7 @@ function App() {
       </section>}
 
       {onServicePublish && <section className="page-panel service-form-panel"><button className="back-link" onClick={() => explore('servicos')}><ArrowLeft size={18} /> Voltar para serviços</button><p className="eyebrow">É GRÁTIS E SIMPLES</p><h1>{isDemo ? 'Teste: anuncie um serviço' : 'Anuncie seu serviço'}</h1><p>{isDemo ? 'Faça um teste. Ele aparece só neste aparelho, sem enviar dados para ninguém.' : 'Conte o que você faz. Seu serviço aparece na hora, mesmo sem nenhuma avaliação.'}</p>
+        {needsCpf && cpfGate('publicar')}
         <form className="publication-form" onSubmit={submit}>
           <label>Qual serviço você faz?<input value={form.title} maxLength={100} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Ex.: Faço consertos elétricos" />{formErrors.title && <small className="field-error">{formErrors.title}</small>}</label>
           <label>Conte um pouco mais<textarea value={form.description} maxLength={2000} onChange={e => setForm({ ...form, description: e.target.value })} rows="4" placeholder="Ex.: Faço instalações e pequenos consertos em casas." />{formErrors.description && <small className="field-error">{formErrors.description}</small>}</label>
@@ -1496,7 +1525,7 @@ function App() {
           <div className="contact-option"><label><input type="checkbox" checked={showWhatsApp} onChange={e => setShowWhatsApp(e.target.checked)} /> Quero mostrar meu número de WhatsApp no anúncio</label><p>Seu número ficará público para qualquer pessoa entrar em contato. É opcional.</p>{showWhatsApp && <label>WhatsApp com DDD<input type="tel" autoComplete="tel" value={whatsApp} maxLength={24} onChange={e => setWhatsApp(e.target.value)} placeholder="(38) 99999-1234" />{formErrors.whatsapp && <small className="field-error">{formErrors.whatsapp}</small>}</label>}</div>
           <p className="form-hint"><ShieldCheck size={18} /> {isDemo ? 'Isto é um teste: não use dados pessoais. O anúncio não será enviado.' : 'Por segurança, guardamos sua conta, a data e o endereço de rede informado pelo acesso por 30 dias e apagamos em seguida. O endereço de rede não é público.'}</p>
           {!isDemo && !session && <div className="service-sign-in"><p>Para publicar, primeiro entre com sua conta Google. O texto fica salvo neste aparelho.</p><button type="button" className="outline-button" onClick={signIn}>Entrar com Google <ArrowRight size={17} /></button><small>Por privacidade, o número de WhatsApp não fica salvo no rascunho. Digite-o depois de entrar.</small></div>}
-          <button className="primary-button" disabled={saving}>{saving ? 'Publicando...' : isDemo ? 'Criar exemplo neste aparelho' : 'Publicar meu serviço'} <ArrowRight size={17} /></button>
+          <button className="primary-button" disabled={saving || needsCpf}>{saving ? 'Publicando...' : isDemo ? 'Criar exemplo neste aparelho' : 'Publicar meu serviço'} <ArrowRight size={17} /></button>
         </form></section>}
 
       {onPublish && <section className="page-panel publish-hub">
@@ -1524,6 +1553,7 @@ function App() {
         <h1>{requestEditingId ? 'Atualize seu pedido' : 'Peça ajuda à comunidade'}</h1>
         <p>Explique o que você procura. Moradores, profissionais e produtores podem responder.</p>
         {isDemo && <p className="example-label">Demonstração: não use dados pessoais. O pedido não será enviado a ninguém.</p>}
+        {needsCpf && cpfGate(requestEditingId ? 'atualizar seu pedido' : 'publicar seu pedido')}
         <form className="publication-form request-form" onSubmit={submitRequest}>
           <label>O que você precisa?<input autoFocus value={requestForm.title} maxLength={100} onChange={event => setRequestForm({ ...requestForm, title: event.target.value })} placeholder="Ex.: Preciso de um eletricista" />{requestFormErrors.title && <small className="field-error">{requestFormErrors.title}</small>}</label>
           <label>Conte os detalhes<textarea value={requestForm.description} maxLength={2000} rows="4" onChange={event => setRequestForm({ ...requestForm, description: event.target.value })} placeholder="O que você precisa e quando? Não informe seu endereço residencial exato." />{requestFormErrors.description && <small className="field-error">{requestFormErrors.description}</small>}</label>
@@ -1546,7 +1576,7 @@ function App() {
           </div>
           <p className="form-hint"><ShieldCheck size={18} /> O pedido fica disponível pelo prazo escolhido. Você poderá editar, encerrar ou renovar na página do pedido. Seu WhatsApp não é guardado no rascunho.</p>
           {!isDemo && !session && <div className="service-sign-in"><p>Entre com sua conta Google para publicar e acompanhar seu pedido.</p><button type="button" className="outline-button" onClick={signIn}>Entrar com Google <ArrowRight size={17} /></button></div>}
-          <button className="primary-button" disabled={requestSaving}>{requestSaving ? requestEditingId ? 'Atualizando...' : 'Publicando pedido...' : isDemo ? requestEditingId ? 'Atualizar exemplo neste aparelho' : 'Salvar pedido de demonstração' : requestEditingId ? 'Salvar alterações' : 'Publicar meu pedido'} <ArrowRight size={17} /></button>
+          <button className="primary-button" disabled={requestSaving || needsCpf}>{requestSaving ? requestEditingId ? 'Atualizando...' : 'Publicando pedido...' : isDemo ? requestEditingId ? 'Atualizar exemplo neste aparelho' : 'Salvar pedido de demonstração' : requestEditingId ? 'Salvar alterações' : 'Publicar meu pedido'} <ArrowRight size={17} /></button>
         </form>
       </section>}
 
@@ -1554,7 +1584,8 @@ function App() {
         <button className="back-link" onClick={() => navigate('/publicar')}><ArrowLeft size={18} /> Escolher outro tipo</button>
         <p className="eyebrow">COMPARTILHE COM A COMUNIDADE</p>
         <h1>{categoryById(form.category)?.name || 'Nova publicação'}</h1>
-        <p>{isDemo ? 'Seu exemplo ficará somente neste aparelho.' : 'As publicações gerais passam por análise antes de aparecer para a comunidade.'}</p>
+        <p>{isDemo ? 'Seu exemplo ficará somente neste aparelho.' : 'Sua publicação aparece para a comunidade assim que você publicar.'}</p>
+        {needsCpf && cpfGate('publicar')}
         <form className="publication-form" onSubmit={submit}>
           <label>Tipo de publicação<select value={form.type === 'anuncio' ? 'anuncio' : 'oferta'} onChange={event => setForm({ ...form, type: event.target.value })}><option value="oferta">Oferecer</option><option value="anuncio">Anunciar</option></select></label>
           <label>Categoria<select value={form.category} onChange={event => setForm({ ...form, category: event.target.value })}><option value="">Selecione uma categoria</option>{categories.filter(option => option.id !== 'servicos').map(option => <option key={option.id} value={option.id}>{option.name}</option>)}</select>{formErrors.category && <small className="field-error">{formErrors.category}</small>}</label>
@@ -1568,7 +1599,7 @@ function App() {
           </div>}
           <p className="form-hint"><ShieldCheck size={18} /> Não informe seu endereço residencial exato. Seu rascunho fica salvo neste aparelho.</p>
           {!isDemo && !session && <div className="service-sign-in"><p>Entre com sua conta Google para enviar uma publicação.</p><button type="button" className="outline-button" onClick={signIn}>Entrar com Google <ArrowRight size={17} /></button></div>}
-          <button className="primary-button" disabled={saving}>{saving ? 'Enviando...' : form.category === 'servicos' && form.type === 'oferta' ? 'Continuar para meu serviço' : isDemo ? 'Criar exemplo neste aparelho' : 'Enviar para análise'} <ArrowRight size={17} /></button>
+          <button className="primary-button" disabled={saving || needsCpf}>{saving ? 'Publicando...' : form.category === 'servicos' && form.type === 'oferta' ? 'Continuar para meu serviço' : isDemo ? 'Criar exemplo neste aparelho' : 'Publicar'} <ArrowRight size={17} /></button>
         </form>
       </section>}
 
@@ -1638,7 +1669,9 @@ function App() {
           <div><Bell size={20} /><span><strong>Notificações</strong><small>Receba avisos quando alguém responder aos seus pedidos ou quando a situação mudar.</small></span><button className="text-link" onClick={() => navigate('/notificacoes')}>Abrir <ArrowRight size={15} /></button></div>
           <div><Heart size={20} /><span><strong>Publicações salvas</strong><small>Consulte serviços, oportunidades e anúncios que guardou.</small></span><button className="text-link" onClick={() => navigate('/favoritos')}>Abrir <ArrowRight size={15} /></button></div>
           <div><ShieldCheck size={20} /><span><strong>Seus dados</strong><small>Seu telefone só fica público quando você autoriza em uma publicação ou resposta.</small></span></div>
+          {!isDemo && session && cpfStatus === 'registered' && <div><ShieldCheck size={20} /><span><strong>CPF confirmado</strong><small>Seu CPF não aparece para ninguém. Para corrigi-lo, fale com a administração do Conecta Ponto.</small></span></div>}
         </div>
+        {needsCpf && cpfGate('publicar, responder a pedidos ou avaliar')}
         {!isDemo && session && <button className="outline-button sign-out-button" onClick={async () => { const { error: signOutError } = await supabase.auth.signOut(); if (signOutError) setError('Não foi possível sair da conta.'); }}>Sair da conta</button>}
       </section>}
       {onNotifications && <section className="page-panel narrow notification-page">
@@ -1713,7 +1746,8 @@ function App() {
               <p>Você já respondeu a este pedido. Sua resposta é privada e só pode ser vista por você e por quem publicou.</p>
               {requestResponses.find(response => response.status !== 'withdrawn') && <button className="outline-button" disabled={responseWithdrawSaving} onClick={() => withdrawRequestResponse(requestResponses.find(response => response.status !== 'withdrawn').id)}>{responseWithdrawSaving ? 'Retirando resposta...' : 'Retirar minha resposta'}</button>}
             </div>}
-            {['open', 'in_progress'].includes(requestStatus) && !isRequestOwner && !hasResponded && (isDemo || session) && <form className="publication-form response-form" onSubmit={submitRequestResponse}>
+            {['open', 'in_progress'].includes(requestStatus) && !isRequestOwner && !hasResponded && needsCpf && cpfGate('responder a este pedido')}
+            {['open', 'in_progress'].includes(requestStatus) && !isRequestOwner && !hasResponded && (isDemo || session) && !needsCpf && <form className="publication-form response-form" onSubmit={submitRequestResponse}>
               <label>Como você pode ajudar?<textarea value={responseMessage} maxLength={1000} rows="3" onChange={event => setResponseMessage(event.target.value)} placeholder="Escreva uma resposta clara e respeitosa." /></label>
               <div className="contact-option">
                 <label className="checkbox-label"><input type="checkbox" checked={shareResponseWhatsApp} onChange={event => setShareResponseWhatsApp(event.target.checked)} /> Quero compartilhar meu WhatsApp com quem publicou</label>
@@ -1724,7 +1758,7 @@ function App() {
             </form>}
             {['open', 'in_progress'].includes(requestStatus) && !isDemo && !session && <div className="service-sign-in"><p>Entre para responder a este pedido. Cada pessoa pode enviar uma resposta.</p><button className="outline-button" onClick={signIn}>Entrar para responder <ArrowRight size={17} /></button></div>}
           </section>}
-          {isRateable(item) && <RatingPanel entry={item} summary={ratingSummaries[item.id]} selected={selectedRating} setSelected={setSelectedRating} ownRating={ownRating} loading={ratingLoading} saving={ratingSaving} session={session} signIn={signIn} submitRating={submitRating} removeRating={removeRating} />}
+          {isRateable(item) && <RatingPanel entry={item} summary={ratingSummaries[item.id]} selected={selectedRating} setSelected={setSelectedRating} ownRating={ownRating} loading={ratingLoading} saving={ratingSaving} session={session} signIn={signIn} submitRating={submitRating} removeRating={removeRating} cpfGate={needsCpf ? cpfGate('avaliar') : null} />}
           {item.localOnly && <p className="form-hint">Este exemplo está apenas neste aparelho. Outras pessoas não podem vê-lo.</p>}
         </> : <><h1>Publicação não encontrada</h1><p>Ela pode ter sido removida, resolvida ou não estar mais disponível.</p></>}
       </section>}
@@ -1750,7 +1784,7 @@ function RatingSummary({ summary }) {
   return <span className="rating-summary"><Star size={16} fill="currentColor" aria-hidden="true" /><strong>{average}</strong> <span>({summary.count} {summary.count === 1 ? 'avaliação' : 'avaliações'})</span></span>;
 }
 
-function RatingPanel({ entry, summary, selected, setSelected, ownRating, loading, saving, session, signIn, submitRating, removeRating }) {
+function RatingPanel({ entry, summary, selected, setSelected, ownRating, loading, saving, session, signIn, submitRating, removeRating, cpfGate }) {
   const contactUrl = createWhatsAppUrl(entry.contact_whatsapp, `Olá! Vi seu serviço no Conecta Ponto: ${entry.title}. Gostaria de saber mais.`);
   return <>{!isDemo && entry.category === 'servicos' && <div className="service-contact">{contactUrl ? <a className="primary-button" href={contactUrl} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Falar no WhatsApp</a> : <p>A pessoa que anunciou não informou um WhatsApp válido.</p>}</div>}<section className="rating-panel" aria-labelledby="rating-title">
     <h2 id="rating-title">Avaliações</h2>
@@ -1760,9 +1794,42 @@ function RatingPanel({ entry, summary, selected, setSelected, ownRating, loading
       ? <p>Você não pode avaliar seu próprio anúncio.</p>
       : !isDemo && !session
         ? <><p>Usou este serviço ou comprou neste comércio? Entre para dar sua nota.</p><button className="outline-button" onClick={signIn}>Entrar para avaliar</button></>
-        : <form onSubmit={submitRating}><fieldset disabled={loading || saving}><legend>{ownRating ? 'Sua nota. Para mudar, escolha outra:' : 'Qual é a sua nota?'}</legend><div className="rating-choices">{[1, 2, 3, 4, 5].map(star => <label key={star} className={selected === star ? 'chosen' : ''}><input type="radio" name="stars" value={star} checked={selected === star} onChange={() => setSelected(star)} /><Star size={22} fill={star <= selected ? 'currentColor' : 'none'} aria-hidden="true" /><span>{star}</span><span className="sr-only">{star === 1 ? ' estrela' : ' estrelas'}</span></label>)}</div></fieldset><button className="primary-button" disabled={loading || saving || !selected}>{saving ? 'Salvando...' : ownRating ? 'Atualizar minha nota' : 'Salvar minha nota'}</button>{Boolean(ownRating) && <button type="button" className="outline-button" disabled={saving} onClick={removeRating}>Retirar minha nota</button>}</form>}
+        : cpfGate || <form onSubmit={submitRating}><fieldset disabled={loading || saving}><legend>{ownRating ? 'Sua nota. Para mudar, escolha outra:' : 'Qual é a sua nota?'}</legend><div className="rating-choices">{[1, 2, 3, 4, 5].map(star => <label key={star} className={selected === star ? 'chosen' : ''}><input type="radio" name="stars" value={star} checked={selected === star} onChange={() => setSelected(star)} /><Star size={22} fill={star <= selected ? 'currentColor' : 'none'} aria-hidden="true" /><span>{star}</span><span className="sr-only">{star === 1 ? ' estrela' : ' estrelas'}</span></label>)}</div></fieldset><button className="primary-button" disabled={loading || saving || !selected}>{saving ? 'Salvando...' : ownRating ? 'Atualizar minha nota' : 'Salvar minha nota'}</button>{Boolean(ownRating) && <button type="button" className="outline-button" disabled={saving} onClick={removeRating}>Retirar minha nota</button>}</form>}
     <p className="rating-help">Os destaques levam em conta a nota e quantas pessoas avaliaram. Uma nota sozinha tem menos peso.</p>
   </section></>;
+}
+
+function CpfGate({ status, purpose, onRegistered, onRetry }) {
+  const [value, setValue] = useState('');
+  const [fieldError, setFieldError] = useState('');
+  const [saving, setSaving] = useState(false);
+  if (status === 'loading' || status === 'unknown') return <div className="cpf-gate"><p>Verificando seu cadastro...</p></div>;
+  if (status === 'error') return <div className="cpf-gate"><p>Não foi possível verificar seu cadastro.</p><button type="button" className="outline-button" onClick={onRetry}>Tentar novamente</button></div>;
+
+  async function register(event) {
+    event.preventDefault();
+    const cpf = normalizeCpf(value);
+    if (!cpf) { setFieldError('Confira o CPF: o número digitado não é válido.'); return; }
+    setSaving(true);
+    setFieldError('');
+    const { error: registerError } = await supabase.rpc('register_cpf', { p_cpf: cpf });
+    setSaving(false);
+    if (!registerError || registerError.code === 'CPF02') { setValue(''); onRegistered(); return; }
+    setFieldError(registerError.code === 'CPF03'
+      ? 'Este CPF já está cadastrado em outra conta. Se ele é seu, fale com a administração do Conecta Ponto.'
+      : registerError.code === '22023'
+        ? 'Confira o CPF: o número digitado não é válido.'
+        : 'Não foi possível confirmar seu CPF. Tente novamente.');
+  }
+
+  return <form className="cpf-gate" onSubmit={register}>
+    <p className="eyebrow">CONFIRME SEU CPF</p>
+    <h2>Para {purpose}, confirme seu CPF</h2>
+    <p>Cada CPF só pode ser usado em uma conta. Isso ajuda a evitar perfis falsos na comunidade.</p>
+    <label>CPF<input inputMode="numeric" autoComplete="off" value={value} maxLength={14} onChange={event => { setValue(formatCpfInput(event.target.value)); setFieldError(''); }} placeholder="000.000.000-00" />{fieldError && <small className="field-error">{fieldError}</small>}</label>
+    <p className="form-hint"><ShieldCheck size={18} /> Seu CPF não aparece para ninguém. Guardamos só um código gerado a partir dele, para conferir que ele não foi usado em outra conta. Ao confirmar, você declara que o CPF é seu.</p>
+    <button className="primary-button" disabled={saving}>{saving ? 'Confirmando...' : 'Confirmar CPF'} <ArrowRight size={17} /></button>
+  </form>;
 }
 
 function ListingCard({ entry, navigate, favorites, toggleFavorite, summaries }) {
