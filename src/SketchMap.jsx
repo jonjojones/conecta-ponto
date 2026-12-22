@@ -1,7 +1,8 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { memo, useEffect, useId, useRef, useState } from 'react';
 import { GraduationCap, HeartPulse, Landmark, MapPinPlus, Minus, Plus, RotateCcw, Shield, Ship, Store, Trees } from 'lucide-react';
 import { MAP_SIZE, areas, houses, river, streetLabels, streets } from './mapData.js';
 import { fromMap, mapCategoryById, toMap } from './mapPlaces.js';
+import { sketchPath } from './sketchPath.js';
 
 // The pencil-sketch map of Ponto Chique, shared by /mapa, the business form and moderation.
 //   pins        [{ id, lat, lon, category, approx, label }]; pins that overlap on screen merge
@@ -21,6 +22,15 @@ const TITLE = toMap(-16.6270, -45.0590);
 const HILLS = [toMap(-16.6378, -45.0580), toMap(-16.6268, -45.0668)];
 const TREES = [[-16.6270, -45.0700], [-16.6290, -45.0712], [-16.6340, -45.0705], [-16.6365, -45.0690], [-16.6380, -45.0712],
   [-16.6298, -45.0655], [-16.6320, -45.0598], [-16.6262, -45.0630], [-16.6355, -45.0610], [-16.6328, -45.0659]].map(([lat, lon]) => toMap(lat, lon));
+const LABEL_SIZE = 9;
+
+// The hand-drawn look, worked out once: a loose watercolour edge for the river and green areas,
+// a slight pencil wobble for the streets and the river bank.
+const WASH = { amount: 5, frequency: 0.02, step: 6, seed: 9 };
+const RIVER_WASH = sketchPath(river, WASH);
+const RIVER_BANK = sketchPath(river);
+const AREAS = areas.map(area => ({ ...area, wash: sketchPath(area.d, WASH) }));
+const STREETS = streets.map(street => ({ ...street, sketch: sketchPath(street.d) }));
 
 // The map always shows its full height. On a narrow screen it is taller than its width allows,
 // so it shows only part of the width (vw, in map units) and can be dragged sideways.
@@ -30,14 +40,87 @@ const clampView = ({ k, x, y }, vw) => {
 };
 const viewAround = ([cx, cy], k, vw) => clampView({ k, x: vw / 2 - cx * k, y: H / 2 - cy * k }, vw);
 
+// Everything under the pins: drawn again only when the street labels or the highlight change,
+// not on every frame of a drag (the parent just moves it).
+const MapDrawing = memo(function MapDrawing({ id, highlightStreet, showLabels }) {
+  return <>
+    {/* River: a watercolour wash, wave strokes and a pencilled bank. */}
+    <path d={RIVER_WASH} fill="#a9cfcc" />
+    <path d={river} fill={`url(#waves-${id})`} />
+    <path d={RIVER_BANK} fill="none" stroke="#3a6f79" strokeWidth="1.4" />
+    <text className="map-river-label" transform={`translate(${toMap(-16.6335, -45.0742).join(' ')}) rotate(-78)`}>Rio São Francisco</text>
+    <g transform={`translate(${toMap(-16.6290, -45.0738).join(' ')})`} className="map-doodle">
+      <path d="M-16 0 Q0 7 16 0 Z" fill="#8a5a3c" /><line x1="2" y1="0" x2="10" y2="-14" stroke="#5a3b26" strokeWidth="1.2" />
+    </g>
+
+    <g opacity=".9">
+      {AREAS.map((area, index) => <path key={index} d={area.wash}
+        fill={area.kind === 'park' ? '#bcd39a' : area.kind === 'pitch' ? '#cfe0a8' : area.kind === 'cemetery' ? '#ddd6c4' : '#f1dfb6'} />)}
+    </g>
+    {AREAS.filter(area => area.kind === 'school').map((area, index) => <path key={index} d={area.d} fill={`url(#hatch-${id})`} opacity=".6" />)}
+
+    <g strokeLinecap="round" strokeLinejoin="round" fill="none">
+      {STREETS.map((street, index) => <path key={`c${index}`} d={street.sketch} stroke="#7d705c" strokeWidth={street.major ? 9 : 6.5} />)}
+      {STREETS.map((street, index) => <path key={`f${index}`} d={street.sketch} stroke={street.major ? '#f3d9a4' : '#fffaf0'} strokeWidth={street.major ? 7 : 4.6} />)}
+      {highlightStreet && STREETS.filter(street => street.name === highlightStreet).map((street, index) =>
+        <path key={`h${index}`} d={street.sketch} stroke="#c95a26" strokeWidth="5" opacity=".75" />)}
+    </g>
+
+    <g className="map-doodle">
+      {houses.map(([x, y, variant, angle], index) => {
+        const [wall, roof] = HOUSE_COLORS[variant];
+        return <g key={index} transform={`translate(${x} ${y}) rotate(${angle})`}>
+          <rect x="-3.6" y="-2.6" width="7.2" height="5.2" fill={wall} stroke="#7d6a52" strokeWidth=".55" />
+          <path d="M-4.4 -2.4 L0 -5.6 L4.4 -2.4 Z" fill={roof} stroke="#7d6a52" strokeWidth=".55" />
+        </g>;
+      })}
+      {HILLS.map(([x, y], index) => <path key={index} transform={`translate(${x} ${y})`} fill="none" stroke="#a08c6a" strokeWidth="1.3" strokeLinecap="round"
+        d="M-40 0 Q-26 -22 -10 0 M-18 0 Q2 -30 22 0 M14 0 Q28 -16 42 0" />)}
+      <g transform={`translate(${TITLE[0]} ${TITLE[1]}) rotate(-4)`}>
+        <path d="M-78 -20 Q0 -28 78 -20 L72 0 L78 20 Q0 12 -78 20 L-72 0 Z" fill="#fffaf0" stroke="#7d705c" strokeWidth="1.3" />
+        <text className="map-title" y="2" textAnchor="middle">Ponto Chique</text>
+        <text className="map-subtitle" y="14" textAnchor="middle">Minas Gerais</text>
+      </g>
+    </g>
+
+    {showLabels && streetLabels.map((label, index) => <g key={label.name}>
+      <path id={`label-${id}-${index}`} d={label.d} fill="none" />
+      <text className="map-street-label" fontSize={LABEL_SIZE}><textPath href={`#label-${id}-${index}`} startOffset="50%" textAnchor="middle">{label.name}</textPath></text>
+    </g>)}
+
+    <g className="map-doodle">
+      {TREES.map(([x, y], index) => <g key={index} transform={`translate(${x} ${y})`}>
+        <line x1="0" y1="2" x2="0" y2="9" stroke="#6b5136" strokeWidth="1.4" />
+        <circle r="6" fill="#9bb37a" stroke="#4d6b3a" strokeWidth="1" />
+      </g>)}
+      {/* The coreto in Praça Santana. */}
+      <g transform={`translate(${PRACA[0] + 4} ${PRACA[1] - 2})`}>
+        <path d="M-9 -2 L0 -10 L9 -2 Z" fill="#cd8a69" stroke="#6b3f2a" strokeWidth="1" />
+        <rect x="-7" y="-2" width="14" height="8" fill="#f7efdf" stroke="#6b3f2a" strokeWidth="1" />
+        <line x1="-3" y1="-2" x2="-3" y2="6" stroke="#6b3f2a" strokeWidth=".8" />
+        <line x1="3" y1="-2" x2="3" y2="6" stroke="#6b3f2a" strokeWidth=".8" />
+      </g>
+    </g>
+  </>;
+});
+
 export default function SketchMap({ pins = [], selected = null, onSelect = () => {}, highlightStreet = '', focus = null, showBalsa = false, onPick, picked = null, className = '', children }) {
   const id = useId().replace(/:/g, '');
   const svgRef = useRef(null);
   const vwRef = useRef(W);
   const [pxPerUnit, setPxPerUnit] = useState(0.4);
   const [vw, setVw] = useState(W);
-  const [view, setView] = useState(() => viewAround(CENTER, 1.6, W));
-  const drag = useRef({ pointers: new Map(), moved: 0, captured: false });
+  const [view, setViewState] = useState(() => viewAround(CENTER, 1.6, W));
+  const viewRef = useRef(view);
+  const frame = useRef(0);
+  const drag = useRef({ pointers: new Map(), moved: 0, captured: false, box: null });
+
+  // Pointer and wheel events can arrive faster than the screen redraws: keep the newest view
+  // and draw it once per frame.
+  function setView(next) {
+    viewRef.current = typeof next === 'function' ? next(viewRef.current) : next;
+    if (!frame.current) frame.current = requestAnimationFrame(() => { frame.current = 0; setViewState(viewRef.current); });
+  }
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -64,15 +147,15 @@ export default function SketchMap({ pins = [], selected = null, onSelect = () =>
       setView(current => zoomAt(current, px, py, event.deltaY < 0 ? 1.25 : 0.8));
     };
     svg.addEventListener('wheel', wheel, { passive: false });
-    return () => { observer.disconnect(); svg.removeEventListener('wheel', wheel); };
+    return () => { observer.disconnect(); svg.removeEventListener('wheel', wheel); cancelAnimationFrame(frame.current); frame.current = 0; };
   }, []);
 
   useEffect(() => {
     if (focus) setView(current => viewAround(toMap(focus.lat, focus.lon), Math.max(current.k, 2.4), vwRef.current));
   }, [focus]);
 
-  function toSvg(clientX, clientY) {
-    const box = svgRef.current.getBoundingClientRect();
+  // During a drag the map's box is measured once, not on every move.
+  function toSvg(clientX, clientY, box = svgRef.current.getBoundingClientRect()) {
     return [((clientX - box.left) / box.width) * vwRef.current, ((clientY - box.top) / box.height) * H];
   }
   function zoomAt(current, px, py, factor) {
@@ -83,14 +166,15 @@ export default function SketchMap({ pins = [], selected = null, onSelect = () =>
 
   function down(event) {
     if (event.button > 0) return;
-    drag.current.pointers.set(event.pointerId, toSvg(event.clientX, event.clientY));
+    if (drag.current.pointers.size === 0) drag.current.box = svgRef.current.getBoundingClientRect();
+    drag.current.pointers.set(event.pointerId, toSvg(event.clientX, event.clientY, drag.current.box));
     if (drag.current.pointers.size === 1) { drag.current.moved = 0; drag.current.captured = false; }
   }
   function move(event) {
     const pointers = drag.current.pointers;
     if (!pointers.has(event.pointerId)) return;
     const previous = [...pointers.values()];
-    const point = toSvg(event.clientX, event.clientY);
+    const point = toSvg(event.clientX, event.clientY, drag.current.box);
     const old = pointers.get(event.pointerId);
     pointers.set(event.pointerId, point);
     if (pointers.size === 1) {
@@ -125,8 +209,7 @@ export default function SketchMap({ pins = [], selected = null, onSelect = () =>
   }
 
   const unit = 1 / pxPerUnit; // SVG units per screen pixel, so pins keep their size at any zoom
-  const labelSize = 9;
-  const showLabels = labelSize * view.k * pxPerUnit >= 6.5;
+  const showLabels = LABEL_SIZE * view.k * pxPerUnit >= 6.5;
   const screen = ([x, y]) => [x * view.k + view.x, y * view.k + view.y];
 
   // Group pins that would overlap on screen at the current zoom; the selected one is drawn last.
@@ -149,18 +232,6 @@ export default function SketchMap({ pins = [], selected = null, onSelect = () =>
       aria-label="Mapa desenhado de Ponto Chique, com as ruas, a Praça Santana e o Rio São Francisco"
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={background}>
       <defs>
-        <filter id={`pencil-${id}`} x="-2%" y="-2%" width="104%" height="104%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="4" />
-          <feDisplacementMap in="SourceGraphic" scale="2.6" />
-        </filter>
-        <filter id={`wash-${id}`} x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="9" />
-          <feDisplacementMap in="SourceGraphic" scale="10" />
-        </filter>
-        <filter id={`paper-${id}`}>
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="2" />
-          <feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.36  0 0 0 0 0.22  0 0 0 0.07 0" />
-        </filter>
         <pattern id={`waves-${id}`} width="38" height="16" patternUnits="userSpaceOnUse">
           <path d="M3 9 q5 -5 10 0 t10 0" fill="none" stroke="#e9f3f1" strokeWidth="1.2" strokeLinecap="round" opacity=".8" />
         </pattern>
@@ -169,67 +240,8 @@ export default function SketchMap({ pins = [], selected = null, onSelect = () =>
         </pattern>
       </defs>
 
-      <rect width={W} height={H} fill="#fbf3e2" />
-      <rect width={W} height={H} filter={`url(#paper-${id})`} />
-
       <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
-        {/* River: a watercolour wash, wave strokes and a pencilled bank. */}
-        <path d={river} fill="#a9cfcc" filter={`url(#wash-${id})`} />
-        <path d={river} fill={`url(#waves-${id})`} />
-        <path d={river} fill="none" stroke="#3a6f79" strokeWidth="1.4" filter={`url(#pencil-${id})`} />
-        <text className="map-river-label" transform={`translate(${toMap(-16.6335, -45.0742).join(' ')}) rotate(-78)`}>Rio São Francisco</text>
-        <g transform={`translate(${toMap(-16.6290, -45.0738).join(' ')})`} className="map-doodle">
-          <path d="M-16 0 Q0 7 16 0 Z" fill="#8a5a3c" /><line x1="2" y1="0" x2="10" y2="-14" stroke="#5a3b26" strokeWidth="1.2" />
-        </g>
-
-        <g filter={`url(#wash-${id})`} opacity=".9">
-          {areas.map((area, index) => <path key={index} d={area.d}
-            fill={area.kind === 'park' ? '#bcd39a' : area.kind === 'pitch' ? '#cfe0a8' : area.kind === 'cemetery' ? '#ddd6c4' : '#f1dfb6'} />)}
-        </g>
-        {areas.filter(area => area.kind === 'school').map((area, index) => <path key={index} d={area.d} fill={`url(#hatch-${id})`} opacity=".6" />)}
-
-        <g filter={`url(#pencil-${id})`} strokeLinecap="round" strokeLinejoin="round" fill="none">
-          {streets.map((street, index) => <path key={`c${index}`} d={street.d} stroke="#7d705c" strokeWidth={street.major ? 9 : 6.5} />)}
-          {streets.map((street, index) => <path key={`f${index}`} d={street.d} stroke={street.major ? '#f3d9a4' : '#fffaf0'} strokeWidth={street.major ? 7 : 4.6} />)}
-          {highlightStreet && streets.filter(street => street.name === highlightStreet).map((street, index) =>
-            <path key={`h${index}`} d={street.d} stroke="#c95a26" strokeWidth="5" opacity=".75" />)}
-        </g>
-
-        <g className="map-doodle">
-          {houses.map(([x, y, variant, angle], index) => {
-            const [wall, roof] = HOUSE_COLORS[variant];
-            return <g key={index} transform={`translate(${x} ${y}) rotate(${angle})`}>
-              <rect x="-3.6" y="-2.6" width="7.2" height="5.2" fill={wall} stroke="#7d6a52" strokeWidth=".55" />
-              <path d="M-4.4 -2.4 L0 -5.6 L4.4 -2.4 Z" fill={roof} stroke="#7d6a52" strokeWidth=".55" />
-            </g>;
-          })}
-          {HILLS.map(([x, y], index) => <path key={index} transform={`translate(${x} ${y})`} fill="none" stroke="#a08c6a" strokeWidth="1.3" strokeLinecap="round"
-            d="M-40 0 Q-26 -22 -10 0 M-18 0 Q2 -30 22 0 M14 0 Q28 -16 42 0" />)}
-          <g transform={`translate(${TITLE[0]} ${TITLE[1]}) rotate(-4)`}>
-            <path d="M-78 -20 Q0 -28 78 -20 L72 0 L78 20 Q0 12 -78 20 L-72 0 Z" fill="#fffaf0" stroke="#7d705c" strokeWidth="1.3" />
-            <text className="map-title" y="2" textAnchor="middle">Ponto Chique</text>
-            <text className="map-subtitle" y="14" textAnchor="middle">Minas Gerais</text>
-          </g>
-        </g>
-
-        {showLabels && streetLabels.map((label, index) => <g key={label.name}>
-          <path id={`label-${id}-${index}`} d={label.d} fill="none" />
-          <text className="map-street-label" fontSize={labelSize}><textPath href={`#label-${id}-${index}`} startOffset="50%" textAnchor="middle">{label.name}</textPath></text>
-        </g>)}
-
-        <g className="map-doodle" filter={`url(#pencil-${id})`}>
-          {TREES.map(([x, y], index) => <g key={index} transform={`translate(${x} ${y})`}>
-            <line x1="0" y1="2" x2="0" y2="9" stroke="#6b5136" strokeWidth="1.4" />
-            <circle r="6" fill="#9bb37a" stroke="#4d6b3a" strokeWidth="1" />
-          </g>)}
-          {/* The coreto in Praça Santana. */}
-          <g transform={`translate(${PRACA[0] + 4} ${PRACA[1] - 2})`}>
-            <path d="M-9 -2 L0 -10 L9 -2 Z" fill="#cd8a69" stroke="#6b3f2a" strokeWidth="1" />
-            <rect x="-7" y="-2" width="14" height="8" fill="#f7efdf" stroke="#6b3f2a" strokeWidth="1" />
-            <line x1="-3" y1="-2" x2="-3" y2="6" stroke="#6b3f2a" strokeWidth=".8" />
-            <line x1="3" y1="-2" x2="3" y2="6" stroke="#6b3f2a" strokeWidth=".8" />
-          </g>
-        </g>
+        <MapDrawing id={id} highlightStreet={highlightStreet} showLabels={showLabels} />
       </g>
 
       {/* Fixed decorations, drawn over the map at screen size. */}
