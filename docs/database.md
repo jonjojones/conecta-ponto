@@ -10,7 +10,9 @@ Schema is created by the ordered SQL migrations in `supabase/migrations/`. Apply
 - `public.publication_ratings`: one 1–5-star rating per `(publication_id, user_id)`.
 - `public.publication_rating_summaries`: public aggregate view for active, unexpired commerce/service offers; individual ratings are not public.
 - `public.request_responses`: responses to community requests, with an optional consent-based WhatsApp number and `active`/`withdrawn` status. Active duplicate responses are prevented; reads are limited to the responder and request author.
-- `public.notifications`: persistent in-app request response, status-change, and expiry notifications. Recipients alone can read and mark their notifications as read.
+- `public.post_reports`: one report per `(post_id, reporter_id)` with reason, note and `resolved_at`. No client can read it; moderators see reasons and notes through `moderation_queue`, never reporter ids.
+- `private.moderators`: accounts that can review reports.
+- `public.notifications`: persistent in-app request response, status-change, expiry, expiry-reminder and moderation notifications. Recipients alone can read and mark their notifications as read.
 - `private.service_submission_audit`: account, publication, reported request IP, and timestamp for service offers; a scheduled job removes rows older than 30 days.
 
 The `community_experience` migration adds request creation/response/status RPCs and accent-insensitive search. The `community_release` migration adds request editing, renewal, expiry, response withdrawal, private responses, persistent notifications, and `search_publications_v2` with category, type, municipality, locality, urgency, and date filters.
@@ -18,14 +20,19 @@ The `community_experience` migration adds request creation/response/status RPCs 
 ## Access and lifecycle
 
 - RLS is enabled on municipalities, publications, favorites, ratings, request responses, notifications, and the private audit table.
-- Anonymous and authenticated users can read municipality rows and active, unexpired publications. Authenticated authors can also read their own pending records to see moderation status.
-- Authenticated users can insert their own allowed publications; non-service submissions remain pending. A trigger activates eligible service offers.
+- Anonymous and authenticated users can read municipality rows and active, unexpired publications. Authenticated authors can also read their own non-public records (for example expired requests, or legacy pending rows).
+- Authenticated users can insert their own publications, which are active immediately (`202612220001` changed the status default and approved rows that were still pending). Service offers additionally pass the IP-audit trigger.
+- `202612220002_bulletin_board.sql` limits `category` to `vendas`, `servicos`, `trabalho`, `caronas`, `avisos` (mapping older categories), adds an optional `price` on non-request posts, lets `create_community_request_response` reply to any active post (replies stay private to the replier and author), adds `close_post` for authors and the newest-first `mural_posts` feed RPC. Ratings and favorites tables remain but the app no longer uses them.
+- `private.user_cpf` stores one keyed SHA-256 hash per account (key in `private.cpf_hash_key`), unique across accounts. `register_cpf` validates check digits and registers once; `has_registered_cpf` reports the current account's state. A `check_registered_cpf` trigger on inserts into publications and request responses, and on inserts/updates of ratings, rejects signed-in users without a CPF with SQLSTATE `CPF01` (also when the insert comes from a community RPC).
 - `create_community_request_v2` creates an active request with validated dates and an expiry period from 1 to 90 days. `update_community_request`, `set_community_request_status`, and `renew_community_request` are restricted to the request author.
 - `create_community_request_response` validates request state, blocks the request author, and allows one active response per account. `withdraw_community_request_response` is restricted to the responder. Request authors and responders can read participant responses; anonymous visitors can read only aggregate response counts.
 - `expire_community_requests` transitions expired requests and creates notifications. A `pg_cron` job invokes it every 15 minutes. Response, request-status, renewal, and expiry notifications are written to the recipient-only table.
 - Favorites and individual ratings are limited to the current account. Rating checks prevent self-rating and restrict targets to public commerce/service offers.
 - Public rating access is through aggregates, not raw rating rows.
-- There is no client-facing admin role or moderation API. General pending publications are currently reviewed through privileged Supabase SQL-editor access.
+- Every post gets `expires_at` 30 days after insert (`set_post_expiry` trigger for offers and notices; requests through `create_community_request_v2`). `renew_post` lets the author add 30 days, and reopens an expired request. `remind_expiring_posts` runs hourly from `pg_cron` and notifies authors once per expiry date, three days before.
+- `publications.photos` holds up to three Storage paths, each `<author id>/<uuid>.jpg|webp`, checked by `are_valid_photo_paths`. Clients cannot write the column; `set_post_photos` checks ownership and that each file exists in `storage.objects`.
+- `report_post` requires a CPF, rejects reports on one's own or non-public posts and counts each person once. At three open reports the post becomes `pending` (hidden) and its author is notified. `moderate_post(id, 'keep' | 'remove')` closes the open reports and sets the post back to `active` or to `removed`, notifying the author.
+- Moderators are added in SQL: `insert into private.moderators (user_id) values ('<user-uuid>');`. Resetting a CPF registration still requires the SQL editor.
 
 ## Compatibility and open work
 
@@ -33,4 +40,4 @@ The `community_experience` migration adds request creation/response/status RPCs 
 
 Businesses, claims, uploads, catalogs, event schedules, and institutional roles are not present as dedicated entities. Promotions and other content use generic publications. Define authorization and data-retention requirements before adding new entities. The service-offer IP header's trust boundary is not established by the SQL schema alone; see [security.md](./security.md).
 
-The SQL tests under `supabase/tests/` create roles and schemas and must only be run against a fresh, disposable PostgreSQL database with appropriate privileges. `community_release.sql` applies all migrations and tests request persistence, private responses, notifications, expiry, search, and ownership checks. The service-offer test also waits for the scheduled cleanup job.
+The SQL tests under `supabase/tests/` create roles and schemas and must only be run against a fresh, disposable PostgreSQL database with appropriate privileges. `bulletin_board.sql` applies every migration; see [testing.md](./testing.md).

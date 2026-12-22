@@ -1,44 +1,101 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { categories, demoListings, expandSearchTerms, filterListings, normalize, normalizeWhatsApp, validateListing } from './data.js';
+import { categories, daysLeft, demoPosts, expiryText, greeting, reportReasons, seasonalNote, expandSearchTerms, formatCpfInput, kindOf, matchesSearch, normalize, normalizeCpf, normalizeWhatsApp, parsePrice, postTag, timeAgo, validatePost } from './data.js';
 
-test('search ignores accents and filters by category', () => {
+test('the mural has exactly five categories', () => {
+  assert.deepEqual(categories.map(category => category.id), ['vendas', 'servicos', 'trabalho', 'caronas', 'avisos']);
+});
+
+test('demo posts only use mural categories and kinds', () => {
+  const ids = new Set(categories.map(category => category.id));
+  for (const post of demoPosts()) {
+    assert.ok(ids.has(post.category), post.id);
+    assert.ok(['pedido', 'oferta', 'anuncio'].includes(post.type), post.id);
+  }
+});
+
+test('post tags say what the post is in plain words', () => {
+  assert.equal(postTag({ type: 'pedido', category: 'servicos' }), 'Preciso');
+  assert.equal(postTag({ type: 'oferta', category: 'vendas' }), 'Vendo');
+  assert.equal(postTag({ type: 'oferta', category: 'caronas' }), 'Ofereço');
+  assert.equal(postTag({ type: 'anuncio', category: 'avisos' }), 'Aviso');
+  assert.equal(kindOf({ type: 'pedido' }), 'preciso');
+  assert.equal(kindOf({ type: 'anuncio' }), 'aviso');
+});
+
+test('search ignores accents and understands common synonyms', () => {
   assert.equal(normalize('  PÃO  '), 'pao');
-  assert.deepEqual(filterListings(demoListings, 'comercio', 'pao').map(item => item.id), ['padaria']);
-  assert.equal(filterListings(demoListings, 'servicos', 'pao').length, 0);
+  assert.deepEqual(expandSearchTerms('Carona'), ['carona', 'viagem', 'transporte']);
+  assert.deepEqual(expandSearchTerms('preciso de um pedreiro'), ['preciso de um pedreiro', 'pedreiro', 'obra', 'reforma']);
+  assert.equal(matchesSearch({ title: 'Carona para Montes Claros', description: '' }, 'ônibus carona'), true);
+  assert.equal(matchesSearch({ title: 'Ônibus para Pirapora', description: '' }, 'onibus'), true);
+  assert.equal(matchesSearch({ title: 'Diária na colheita', description: '' }, 'emprego'), true);
+  assert.equal(matchesSearch({ title: 'Queijo', description: '' }, 'bicicleta'), false);
 });
 
-test('publication validation checks required fields and length', () => {
-  assert.deepEqual(validateListing({ title: 'Ajuda', description: 'Preciso de ajuda com minha horta.', category: 'comunidade' }), {});
-  assert.equal(Object.keys(validateListing({ title: 'Oi', description: '', category: '' })).length, 3);
-  assert.ok(validateListing({ title: 'a'.repeat(101), description: 'a'.repeat(2001), category: 'comunidade' }).title);
+test('post validation checks the fields people fill in', () => {
+  const valid = { kind: 'ofereco', category: 'vendas', title: 'Queijo caseiro', description: 'Queijo feito na roça toda semana.', location: 'Centro', price: '35,50', whatsapp: '(38) 99999-1234' };
+  assert.deepEqual(validatePost(valid), {});
+  assert.deepEqual(Object.keys(validatePost({ ...valid, kind: '', category: 'comercio', title: 'Oi', description: 'curta', price: 'barato', whatsapp: '123' })).sort(),
+    ['category', 'description', 'kind', 'price', 'title', 'whatsapp']);
 });
 
-test('new examples can be found by local product and service terms', () => {
-  assert.deepEqual(filterListings(demoListings, 'produtores', 'mandioca').map(item => item.id), ['mandioca']);
-  assert.deepEqual(filterListings(demoListings, 'servicos', 'costura').map(item => item.id), ['costura']);
-  assert.equal(filterListings(demoListings, 'produtores', 'costura').length, 0);
+test('prices accept Brazilian formats', () => {
+  assert.equal(parsePrice('35'), 35);
+  assert.equal(parsePrice('35,50'), 35.5);
+  assert.equal(parsePrice('R$ 1.200,00'), 1200);
+  assert.equal(parsePrice('1.200'), 1200);
+  assert.equal(parsePrice('12.5'), 12.5);
+  assert.equal(parsePrice('-3'), null);
+  assert.equal(parsePrice('barato'), null);
 });
 
-test('unified discovery expands common terms without losing accent-insensitive matching', () => {
-  assert.ok(expandSearchTerms('ELETRICISTA').includes('eletricidade'));
-  assert.equal(filterListings(demoListings, '', 'produtor').some(item => item.id === 'horta'), true);
-  assert.deepEqual(filterListings([
-    { id: 'mandiaca', title: 'Mandiaca', category: 'produtores', description: 'Produto da roça' }
-  ], 'produtores', 'mandiáca').map(item => item.id), ['mandiaca']);
-});
-
-test('discovery categories include local health, transport, public services and tourism', () => {
-  assert.deepEqual(
-    categories.filter(category => ['saude', 'transporte', 'servicos_publicos', 'turismo'].includes(category.id)).map(category => category.id),
-    ['transporte', 'saude', 'servicos_publicos', 'turismo']
-  );
+test('time ago reads naturally in Portuguese', () => {
+  const now = Date.parse('2026-12-22T12:00:00Z');
+  assert.equal(timeAgo('2026-12-22T11:59:40Z', now), 'agora');
+  assert.equal(timeAgo('2026-12-22T11:25:00Z', now), 'há 35 min');
+  assert.equal(timeAgo('2026-12-22T07:00:00Z', now), 'há 5 h');
+  assert.equal(timeAgo('2026-12-21T10:00:00Z', now), 'ontem');
+  assert.equal(timeAgo('2026-12-18T12:00:00Z', now), 'há 4 dias');
 });
 
 test('WhatsApp numbers require a Brazilian area code and normalize formatting', () => {
   assert.equal(normalizeWhatsApp('(38) 99999-1234'), '5538999991234');
   assert.equal(normalizeWhatsApp('+55 38 99999-1234'), '5538999991234');
-  assert.equal(normalizeWhatsApp('(55) 3333-1234'), '555533331234');
-  assert.equal(normalizeWhatsApp('12345'), null);
-  assert.equal(normalizeWhatsApp(null), null);
+  assert.equal(normalizeWhatsApp('99999-1234'), null);
+});
+
+test('CPF validation accepts valid check digits with or without formatting', () => {
+  assert.equal(normalizeCpf('529.982.247-25'), '52998224725');
+  assert.equal(normalizeCpf(' 111.444.777-35 '), '11144477735');
+  for (const bad of ['529.982.247-24', '111.111.111-11', '5299822472', 'abc52998224725', '529.982.247/25', null]) assert.equal(normalizeCpf(bad), null);
+});
+
+test('CPF input is masked progressively and capped at 11 digits', () => {
+  assert.equal(formatCpfInput('5299'), '529.9');
+  assert.equal(formatCpfInput('52998224725999'), '529.982.247-25');
+});
+
+test('expiry is described in days left', () => {
+  const now = Date.parse('2026-12-22T12:00:00Z');
+  assert.equal(daysLeft(null, now), null);
+  assert.equal(daysLeft('2027-01-21T12:00:00Z', now), 30);
+  assert.equal(expiryText('2026-12-23T10:00:00Z', now), 'Sai do mural amanhã');
+  assert.equal(expiryText('2026-12-27T12:00:00Z', now), 'Fica no mural por mais 5 dias');
+  assert.equal(expiryText('2026-12-21T12:00:00Z', now), 'Saiu do mural');
+});
+
+test('report reasons match the database', () => {
+  assert.deepEqual(reportReasons.map(reason => reason.id), ['golpe', 'ofensivo', 'proibido', 'repetido', 'outro']);
+});
+
+test('greeting and seasonal notes follow the local calendar', () => {
+  assert.equal(greeting(new Date(2026, 11, 22, 9)), 'Bom dia');
+  assert.equal(greeting(new Date(2026, 11, 22, 15)), 'Boa tarde');
+  assert.equal(greeting(new Date(2026, 11, 22, 21)), 'Boa noite');
+  assert.equal(seasonalNote(new Date(2026, 11, 22)), '');
+  assert.match(seasonalNote(new Date(2026, 11, 25)), /Folia de Reis/);
+  assert.match(seasonalNote(new Date(2027, 0, 6)), /Folia de Reis/);
+  assert.match(seasonalNote(new Date(2027, 6, 10)), /Sant’Ana/);
+  assert.equal(seasonalNote(new Date(2027, 8, 1)), '');
 });
