@@ -6,7 +6,7 @@ import { Empty, Tag } from '../ui.jsx';
 
 const reasonLabel = id => reportReasons.find(reason => reason.id === id)?.label || id;
 
-// Moderators only. Shows reported posts and posts hidden after three reports.
+// Moderators only. Shows reported posts and posts hidden by reports from established accounts.
 export default function Moderate({ navigate, user, signIn, isModerator, notify, fail }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -56,6 +56,9 @@ export default function Moderate({ navigate, user, signIn, isModerator, notify, 
               {(item.photos || []).length > 0 && <div className="moderation-photos">{item.photos.map(path => <img key={path} src={api.photoUrl(path)} alt="" />)}</div>}
               <p className="post-body">{item.description}</p>
               <p><strong>{item.report_count === 1 ? '1 denúncia' : `${item.report_count} denúncias`}:</strong> {counts.map(([reason, count]) => `${reasonLabel(reason)}${count > 1 ? ` (${count})` : ''}`).join(', ') || 'nenhuma em aberto'}</p>
+              {item.report_count > 0 && <p className="muted">{item.cleared
+                ? 'Você já manteve esta publicação antes, então as denúncias não a tiram do mural. Ela volta a poder sair se quem publicou mudar o texto ou as fotos.'
+                : `${item.counting_reports ?? item.report_count} de ${item.report_count} contam para tirar do mural (contas com CPF há 7 dias ou mais e sem denúncia recusada nos últimos 90 dias). Com 3, ela sai até você decidir.`}</p>}
               {(item.notes || []).length > 0 && <ul className="report-notes">{item.notes.map((note, index) => <li key={index}>“{note}”</li>)}</ul>}
               <div className="owner-actions">
                 <button className="secondary-button" disabled={busy === item.id} onClick={() => decide(item, 'keep')}><Check size={18} /> Está tudo certo, manter</button>

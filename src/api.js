@@ -246,7 +246,7 @@ const demo = {
     const posts = demoAll();
     return ok(state.reports.map(report => {
       const post = posts.find(item => item.id === report.post_id);
-      return post && { ...post, report_count: 1, reasons: [report.reason], notes: report.note ? [report.note] : [] };
+      return post && { ...post, report_count: 1, counting_reports: 1, cleared: false, reasons: [report.reason], notes: report.note ? [report.note] : [] };
     }).filter(Boolean));
   },
   moderatePost: (id, action) => {

@@ -54,7 +54,7 @@ export default function Mine({ navigate, user, signIn, signOut, cpfStatus, cpfGa
       await api.markRead(note.id);
       refreshUnread();
     }
-    navigate(note.entity_id ? `/p/${note.entity_id}` : '/');
+    navigate(note.notification_type === 'moderation_needed' ? '/moderar' : note.entity_id ? `/p/${note.entity_id}` : '/');
   }
 
   async function markAll() {
