@@ -76,7 +76,11 @@ export default function Publish({ navigate, user, signIn, needsCpf, cpfGate, onC
             : 'Não foi possível publicar. Confira sua internet e tente de novo.');
       return;
     }
-    setDraft({ kind: '', category: '', title: '', description: '', location: '', price: '' });
+    const empty = { kind: '', category: '', title: '', description: '', location: '', price: '' };
+    setDraft(empty);
+    // Saved now: this page closes right away, before the effect that saves drafts would run,
+    // and the published post would otherwise come back the next time someone opens Publicar.
+    writePostDraft(empty);
     setWhatsapp('');
     photos.forEach(photo => URL.revokeObjectURL(photo.url));
     setPhotos([]);
