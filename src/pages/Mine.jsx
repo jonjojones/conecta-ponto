@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Bell, ChevronRight, Gavel, LogOut, MapPin, ShieldCheck, Store } from 'lucide-react';
 import { businessStatus } from '../business.js';
 import { api, mode } from '../api.js';
-import { RENEW_WINDOW_DAYS, daysLeft, timeAgo } from '../data.js';
+import { RENEW_WINDOW_DAYS, daysLeft, rideDateText, timeAgo } from '../data.js';
 import { Empty, Tag } from '../ui.jsx';
 
 function postState(post) {
@@ -11,6 +11,7 @@ function postState(post) {
   if (post.status !== 'active') return 'Encerrada';
   if (post.type === 'pedido' && !['open', 'in_progress', 'expired'].includes(post.request_status)) return 'Encerrada';
   const left = daysLeft(post.expires_at);
+  if (post.ride_date) return left !== null && left <= 0 ? 'A viagem já passou' : `No mural até a viagem (${rideDateText(post.ride_date)})`;
   if (left !== null && left <= 0) return 'Saiu do mural · toque para renovar';
   if (left !== null && left <= RENEW_WINDOW_DAYS) return left === 1 ? 'Sai amanhã · toque para renovar' : `Sai em ${left} dias · toque para renovar`;
   return 'No mural';

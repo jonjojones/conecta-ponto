@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Clock, Flag, MapPin, MessageCircle, Pencil, RefreshCw, Share2, ShieldAlert } from 'lucide-react';
 import { api, mode } from '../api.js';
-import { RENEW_WINDOW_DAYS, categoryById, daysLeft, expiryText, formatPrice, normalizeWhatsApp, reportReasons, timeAgo } from '../data.js';
+import { RENEW_WINDOW_DAYS, categoryById, daysLeft, expiryText, formatPrice, normalizeWhatsApp, reportReasons, rideDateText, timeAgo } from '../data.js';
 import { createPostUrl, createWhatsAppShareUrl, createWhatsAppUrl } from '../sharing.js';
-import { CategoryIcon, ContactButton, Empty, Tag } from '../ui.jsx';
+import { CategoryIcon, ContactButton, Empty, RideLine, Tag } from '../ui.jsx';
 
 export default function Post({ id, navigate, user, signIn, needsCpf, cpfGate, onCpfMissing, notify, fail }) {
   const [post, setPost] = useState(null);
@@ -57,7 +57,8 @@ export default function Post({ id, navigate, user, signIn, needsCpf, cpfGate, on
   const requestOpen = post.type !== 'pedido' || ['open', 'in_progress'].includes(post.request_status);
   const open = post.status === 'active' && !expired && requestOpen;
   // An author can renew an active post close to leaving the mural, or one that already left.
-  const renewable = own && post.status === 'active'
+  // A trip cannot: it leaves the mural when its day ends.
+  const renewable = own && post.status === 'active' && !post.ride_date
     && (post.type !== 'pedido' || ['open', 'in_progress', 'expired'].includes(post.request_status))
     && left !== null && left <= RENEW_WINDOW_DAYS;
   const category = categoryById(post.category);
@@ -125,9 +126,11 @@ export default function Post({ id, navigate, user, signIn, needsCpf, cpfGate, on
       </div>}
       <div className="post-meta"><Tag post={post} /><span className="post-category"><CategoryIcon id={post.category} size={16} /> {category?.name}</span><span className="post-time">{timeAgo(post.created_at)}{post.edited_at && <> · <span title={`Editada ${timeAgo(post.edited_at)}`}>editada</span></>}</span></div>
       <h1>{post.title}</h1>
+      <RideLine post={post} large />
       {post.status === 'pending' ? <p className="closed-note review"><ShieldAlert size={18} /> Em revisão: algumas pessoas denunciaram esta publicação. Ela volta ao mural se a administração aprovar.</p>
         : post.status === 'removed' ? <p className="closed-note review"><ShieldAlert size={18} /> Removida pela administração por não seguir as regras do mural.</p>
           : expired && own && renewable ? <p className="closed-note"><Clock size={18} /> Saiu do mural porque completou 30 dias. Você pode renovar.</p>
+            : expired && post.ride_date && post.status === 'active' ? <p className="closed-note"><Clock size={18} /> O dia desta viagem já passou, então ela saiu do mural.</p>
             : !open && <p className="closed-note"><Check size={18} /> Esta publicação foi encerrada e não aparece mais no mural.</p>}
       <div className="post-facts">
         {post.price != null && <strong className="post-price">{formatPrice(post.price)}</strong>}
@@ -146,7 +149,7 @@ export default function Post({ id, navigate, user, signIn, needsCpf, cpfGate, on
         const url = createWhatsAppUrl(reply.contact_whatsapp, `Olá! Vi sua resposta à minha publicação “${post.title}” no Conecta Ponto.`);
         return <li key={reply.id}><p>{reply.message}</p><small>{timeAgo(reply.created_at)}</small>{url && <a className="whatsapp-button" href={url} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Chamar no WhatsApp</a>}</li>;
       })}</ul> : <p className="muted">Ninguém respondeu ainda. Você será avisado em “Meus”.</p>}
-      {open && post.expires_at && <p className="expiry-line"><Clock size={16} aria-hidden="true" /> {expiryText(post.expires_at)}.</p>}
+      {open && post.expires_at && <p className="expiry-line"><Clock size={16} aria-hidden="true" /> {post.ride_date ? `Fica no mural até o fim do dia da viagem (${rideDateText(post.ride_date)})` : expiryText(post.expires_at)}.</p>}
       <div className="owner-actions">
         {renewable && <button className="primary-button" onClick={renew}><RefreshCw size={18} /> Deixar mais 30 dias</button>}
         {open && <button className="secondary-button" onClick={() => navigate(`/p/${encodeURIComponent(post.id)}/editar`)}><Pencil size={18} /> Editar</button>}

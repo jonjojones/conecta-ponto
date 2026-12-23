@@ -1,5 +1,5 @@
 import { toEditRpc } from './postEdit.js';
-import { DEFAULT_MUNICIPALITY_ID, POST_LIFE_DAYS, categoryById, demoPosts, expandSearchTerms, kinds, matchesSearch, normalizeCpf, normalizeWhatsApp, parsePrice, reportReasons, takesPrice } from './data.js';
+import { DEFAULT_MUNICIPALITY_ID, POST_LIFE_DAYS, addDays, categoryById, demoPosts, expandSearchTerms, kinds, matchesSearch, normalizeCpf, normalize, normalizeWhatsApp, parsePrice, reportReasons, takesPrice, takesRide, tidyDestination } from './data.js';
 import { toBusinessRpc } from './business.js';
 import { blobToDataUrl, shrinkPhoto } from './photos.js';
 import { readLocalValue, writeLocalValue } from './storage.js';
@@ -9,10 +9,12 @@ import { configurationError, supabase } from './supabase.js';
 // production build without Supabase settings.
 export const mode = supabase ? 'live' : configurationError ? 'broken' : 'demo';
 
-const postColumns = 'id,title,description,category,type,location,created_at,expires_at,edited_at,author_id,status,contact_whatsapp,price,request_status,photos';
+const postColumns = 'id,title,description,category,type,location,created_at,expires_at,edited_at,author_id,status,contact_whatsapp,price,request_status,photos,ride_date,ride_destination,ride_seats';
 const PHOTO_BUCKET = 'post-photos';
 const businessColumns = 'id,owner_id,name,category,description,address,hours,phone,phone_is_whatsapp,lat,lon,status,review_note,created_at,updated_at';
 const daysFromNow = days => new Date(Date.now() + days * 86400000).toISOString();
+// When a trip's day ends in Ponto Chique (Brazil has kept UTC-3 all year since 2019).
+const rideEnds = date => new Date(`${addDays(date, 1)}T00:00:00-03:00`).toISOString();
 
 function toInsert(input) {
   const kind = kinds[input.kind];
@@ -25,7 +27,18 @@ function toInsert(input) {
     description: input.description.trim(),
     location: input.location.trim(),
     contact_whatsapp: contact,
-    price
+    price,
+    ...toRide(input)
+  };
+}
+
+// The trip of a carona post; other posts have none.
+function toRide(input) {
+  if (!takesRide(input.kind, input.category)) return {};
+  return {
+    ride_date: input.rideDate,
+    ride_destination: tidyDestination(input.rideDestination),
+    ride_seats: input.rideSeats ? Number(input.rideSeats) : null
   };
 }
 
@@ -41,13 +54,16 @@ const live = {
   signIn: path => supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}${path}` } }),
   signOut: () => supabase.auth.signOut(),
 
-  listPosts: ({ category, search, offset = 0, limit = 20 }) => supabase.rpc('mural_posts', {
+  listPosts: ({ category, search, rideDestination, offset = 0, limit = 20 }) => supabase.rpc('mural_posts', {
     p_search_terms: expandSearchTerms(search),
     p_category: category || null,
     p_municipality_id: DEFAULT_MUNICIPALITY_ID,
     p_offset: offset,
-    p_limit: limit
+    p_limit: limit,
+    p_ride_destination: rideDestination || null
   }),
+  // The places people are travelling to now, most trips first, for the chips in Caronas.
+  rideDestinations: () => supabase.rpc('ride_destinations', { p_municipality_id: DEFAULT_MUNICIPALITY_ID }),
   getPost: async id => {
     const result = await supabase.from('publications').select(postColumns)
       .eq('id', id).eq('municipality_id', DEFAULT_MUNICIPALITY_ID).maybeSingle();
@@ -80,7 +96,7 @@ const live = {
     return { data: id, error: null };
   },
   insertPost: async (input, user) => {
-    const post = toInsert(input);
+    const { ride_date, ride_destination, ride_seats, ...post } = toInsert(input);
     if (post.type === 'pedido') {
       const { data, error } = await supabase.rpc('create_community_request_v2', {
         p_title: post.title,
@@ -95,10 +111,18 @@ const live = {
         p_preferred_contact: post.contact_whatsapp ? 'whatsapp' : 'responses',
         p_contact_whatsapp: post.contact_whatsapp
       });
-      return { data, error };
+      if (error || !ride_date) return { data, error };
+      // A request is created without its trip; the trip is added right after. If that fails,
+      // the half-made post is closed so a ride without a date never sits on the mural.
+      const ride = await supabase.rpc('set_post_ride', { p_post_id: data, p_date: ride_date, p_destination: ride_destination, p_seats: ride_seats });
+      if (ride.error) {
+        await supabase.rpc('close_post', { p_post_id: data });
+        return { data: null, error: ride.error };
+      }
+      return { data, error: null };
     }
     const { data, error } = await supabase.from('publications')
-      .insert({ ...post, author_id: user.id }).select('id').single();
+      .insert({ ...post, ...(ride_date ? { ride_date, ride_destination, ride_seats } : {}), author_id: user.id }).select('id').single();
     return { data: data?.id, error };
   },
   closePost: id => supabase.rpc('close_post', { p_post_id: id }),
@@ -225,10 +249,22 @@ const demo = {
   signIn: () => ok(null),
   signOut: () => ok(null),
 
-  listPosts: ({ category, search, offset = 0, limit = 20 }) => ok(demoAll()
-    .filter(post => onMural(post) && (!category || post.category === category) && matchesSearch(post, search))
-    .sort((left, right) => right.created_at.localeCompare(left.created_at))
+  listPosts: ({ category, search, rideDestination, offset = 0, limit = 20 }) => ok(demoAll()
+    .filter(post => onMural(post) && (!category || post.category === category) && matchesSearch(post, search)
+      && (!rideDestination || normalize(post.ride_destination || '') === normalize(rideDestination.trim())))
+    .sort((left, right) => (category === 'caronas' && (left.ride_date || '9') !== (right.ride_date || '9')
+      ? (left.ride_date || '9').localeCompare(right.ride_date || '9')
+      : right.created_at.localeCompare(left.created_at)))
     .slice(offset, offset + limit)),
+  rideDestinations: () => {
+    const counts = new Map();
+    for (const post of demoAll()) {
+      if (!onMural(post) || post.category !== 'caronas' || !post.ride_destination) continue;
+      const key = normalize(post.ride_destination);
+      counts.set(key, { destination: counts.get(key)?.destination || post.ride_destination, rides: (counts.get(key)?.rides || 0) + 1 });
+    }
+    return ok([...counts.values()].sort((left, right) => right.rides - left.rides || left.destination.localeCompare(right.destination)).slice(0, 8));
+  },
   getPost: id => ok(demoAll().find(post => post.id === id) || null),
   createPost: async input => {
     const state = loadDemo();
@@ -238,7 +274,7 @@ const demo = {
     const photos = [];
     for (const photo of input.photos || []) photos.push(await blobToDataUrl((await shrinkPhoto(photo.blob, { maxSide: 480, quality: 0.7 })).blob));
     // Keep only whether a number was given; the number itself is not stored in the demo.
-    const post = { ...fields, contact_whatsapp: fields.contact_whatsapp ? 'demo' : null, photos, id: `meu-${crypto.randomUUID()}`, author_id: DEMO_USER.id, status: 'active', created_at: new Date().toISOString(), expires_at: daysFromNow(POST_LIFE_DAYS), request_status: kinds[input.kind].type === 'pedido' ? 'open' : null };
+    const post = { ...fields, contact_whatsapp: fields.contact_whatsapp ? 'demo' : null, photos, id: `meu-${crypto.randomUUID()}`, author_id: DEMO_USER.id, status: 'active', created_at: new Date().toISOString(), expires_at: fields.ride_date ? rideEnds(fields.ride_date) : daysFromNow(POST_LIFE_DAYS), request_status: kinds[input.kind].type === 'pedido' ? 'open' : null };
     const error = saveDemo({ ...state, posts: [post, ...state.posts] });
     return error ? Promise.resolve({ data: null, error }) : ok(post.id);
   },
@@ -247,7 +283,8 @@ const demo = {
     if (!state.cpf) return fail('CPF01', 'CPF required');
     if (!state.posts.some(item => item.id === post.id)) return fail('42501', 'Only your own posts can be edited');
     const rpc = toEditRpc(post, form);
-    const changes = { title: rpc.p_title, description: rpc.p_description, location: rpc.p_location, price: rpc.p_price, contact_whatsapp: rpc.p_contact_whatsapp ? 'demo' : null, edited_at: new Date().toISOString() };
+    const changes = { title: rpc.p_title, description: rpc.p_description, location: rpc.p_location, price: rpc.p_price, contact_whatsapp: rpc.p_contact_whatsapp ? 'demo' : null, edited_at: new Date().toISOString(),
+      ride_date: rpc.p_ride_date, ride_destination: rpc.p_ride_destination, ride_seats: rpc.p_ride_seats, ...(rpc.p_ride_date ? { expires_at: rideEnds(rpc.p_ride_date) } : {}) };
     const error = saveDemo({ ...state, posts: state.posts.map(item => item.id === post.id ? { ...item, ...changes } : item) });
     return Promise.resolve({ data: null, error });
   },
@@ -258,7 +295,8 @@ const demo = {
   },
   renewPost: id => {
     const state = loadDemo();
-    const expires = daysFromNow(POST_LIFE_DAYS);
+    const post = state.posts.find(item => item.id === id);
+    const expires = post?.ride_date ? rideEnds(post.ride_date) : daysFromNow(POST_LIFE_DAYS);
     const error = saveDemo({ ...state, posts: state.posts.map(post => post.id === id ? { ...post, expires_at: expires, request_status: post.request_status === 'expired' ? 'open' : post.request_status } : post) });
     return Promise.resolve({ data: error ? null : expires, error });
   },

@@ -86,6 +86,10 @@ svg { flex-shrink: 0; }
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 44px; padding: 8px 16px; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: #4a5144; font-weight: 700; }
+.destination-chips .chip { min-height: 40px; padding: 6px 14px; font-size: .92rem; background: #fffaf0; border-color: #ecdcae; }
+.chip-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: rgba(0,0,0,.07); font-size: .8rem; text-align: center; }
+.chip.selected .chip-count { background: rgba(255,255,255,.25); }
+.ride-note { margin: 0; color: var(--muted); font-size: .9rem; }
 .chip.selected { border-color: var(--green); background: var(--green); color: #fff; }
 .search-summary { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .feed { display: grid; gap: 12px; }
@@ -110,6 +114,14 @@ svg { flex-shrink: 0; }
 .post-title { border: 0; background: none; padding: 0; text-align: left; font: inherit; color: inherit; }
 .post-card h2 { font-size: 1.15rem; }
 .post-description { color: #4c4a42; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ride-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; padding: 8px 12px; border-radius: 12px; background: #fdf3d6; color: #5b4a17; font-size: .95rem; }
+.ride-line span { display: inline-flex; align-items: center; gap: 5px; }
+.ride-line strong { color: var(--ink); }
+.ride-line.large { font-size: 1.05rem; padding: 12px 14px; }
+.ride-fields { display: grid; gap: 14px; margin: 0; padding: 14px; border: 1px solid #ecdcae; border-radius: 14px; background: #fffaf0; min-width: 0; }
+.ride-fields legend { padding: 0 6px; font-weight: 800; }
+.ride-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+.ride-row label { min-width: 0; }
 .post-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--muted); font-size: .9rem; }
 .post-facts span { display: inline-flex; align-items: center; gap: 4px; }
 .post-price { color: var(--green); font-size: 1.1rem; }
@@ -150,7 +162,7 @@ svg { flex-shrink: 0; }
 /* Forms */
 .form { display: grid; gap: 16px; }
 .form label, .cpf-gate label { display: grid; gap: 6px; font-weight: 700; }
-.form input, .form textarea, .cpf-gate input { width: 100%; min-height: 52px; padding: 12px 14px; border: 1px solid #d9dbcf; border-radius: 12px; background: #fff; font-size: 1rem; font-weight: 400; }
+.form input, .form textarea, .form select, .cpf-gate input { width: 100%; min-height: 52px; padding: 12px 14px; border: 1px solid #d9dbcf; border-radius: 12px; background: #fff; font-size: 1rem; font-weight: 400; }
 .form textarea { resize: vertical; }
 .form label.check { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .form label.check input { width: 24px; min-height: 24px; height: 24px; }

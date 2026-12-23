@@ -1,4 +1,4 @@
-import { categoryById, formatPrice, postTag } from './data.js';
+import { categoryById, formatPrice, postTag, rideSummary } from './data.js';
 
 // What a shared post link shows in WhatsApp (and Facebook, Telegram...): its title, price, a short
 // description and its first photo. Used by the Worker (worker/index.js), which writes these into
@@ -14,13 +14,16 @@ function shorten(text, length) {
   return `${(space > length * 0.6 ? cut.slice(0, space) : cut).replace(/[\s.,;:!?-]+$/, '')}…`;
 }
 
-// post: a row of public.publications (title, description, category, type, location, price, photos).
+// post: a row of public.publications (title, description, category, type, location, price, photos,
+// and for rides ride_date, ride_destination, ride_seats).
 // photoUrl(path) gives a photo's public address; origin is the site's address.
 export function shareMeta(post, { origin, photoUrl }) {
   const price = post.price != null && post.price !== '' ? formatPrice(post.price) : '';
   const title = shorten(price ? `${post.title} · ${price}` : post.title, 90);
   const where = post.location || 'Ponto Chique';
-  const lead = [postTag(post), categoryById(post.category)?.name, where].filter(Boolean).join(' · ');
+  // A ride leads with its trip, with a fixed date: previews are cached and read on other days.
+  const ride = rideSummary(post, undefined, { fixedDate: true });
+  const lead = (ride.length ? [postTag(post), ...ride] : [postTag(post), categoryById(post.category)?.name, where]).filter(Boolean).join(' · ');
   const description = shorten(`${lead} — ${post.description || ''}`, DESCRIPTION_LENGTH);
   const photo = (post.photos || [])[0];
   return {
