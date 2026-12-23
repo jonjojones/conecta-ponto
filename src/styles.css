@@ -106,6 +106,7 @@ svg { flex-shrink: 0; }
 .tag-need { background: var(--orange-soft); color: #a3431a; }
 .tag-offer { background: var(--green-soft); color: #36592f; }
 .tag-notice { background: #f6ecd2; color: #7a5a17; }
+.tag-donation { background: #f8e3e6; color: #9b2f45; }
 .post-title { border: 0; background: none; padding: 0; text-align: left; font: inherit; color: inherit; }
 .post-card h2 { font-size: 1.15rem; }
 .post-description { color: #4c4a42; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -292,7 +293,6 @@ svg { flex-shrink: 0; }
 .map-list-icon { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; }
 @media (max-width: 759px) { .map-credit-long { display: none; } }
 @media (min-width: 760px) {
-  .map-page .map-frame { margin-inline: calc(50% - min(560px, 50vw - 24px)); }
   .sketch-map { height: auto; aspect-ratio: 1000 / 666; max-height: 78vh; }
   .map-frame:has(.map-card) .map-credit { top: auto; bottom: 6px; }
 }
@@ -311,3 +311,23 @@ svg { flex-shrink: 0; }
 .chips.wrap { flex-wrap: wrap; overflow: visible; }
 .business-form .map-frame, .moderation-item .map-frame { margin-inline: 0; }
 .moderation-shops { display: grid; gap: 12px; }
+
+/* Computers: the app uses the whole window. The mural, the map and their lists spread out in
+   columns; pages that are read or filled in (a post, the forms, the rules) keep a comfortable
+   reading width in the middle. */
+@media (min-width: 760px) {
+  .container { max-width: 1920px; padding: 24px 32px 48px; }
+  .topbar-inner, .search-bar { max-width: 1920px; padding-inline: 32px; }
+  .container > .page:not(.map-page) { width: 100%; max-width: 780px; margin-inline: auto; }
+  .hero .sketch { height: auto; aspect-ratio: 1200 / 380; min-height: 290px; max-height: 480px; }
+  .hero-text { max-width: 440px; padding: 28px 32px; }
+  .intro p { max-width: 70ch; }
+  .chips { flex-wrap: wrap; overflow: visible; }
+  .feed { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-items: start; gap: 16px; }
+  .feed > .load-more { grid-column: 1 / -1; }
+  .map-list .row-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+}
+@media (min-width: 1200px) {
+  .hero h1 { font-size: 2.3rem; }
+  .hero-tagline { font-size: 1.1rem; }
+}
