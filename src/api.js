@@ -1,3 +1,4 @@
+import { toEditRpc } from './postEdit.js';
 import { DEFAULT_MUNICIPALITY_ID, POST_LIFE_DAYS, categoryById, demoPosts, expandSearchTerms, kinds, matchesSearch, normalizeCpf, normalizeWhatsApp, parsePrice, reportReasons, takesPrice } from './data.js';
 import { toBusinessRpc } from './business.js';
 import { blobToDataUrl, shrinkPhoto } from './photos.js';
@@ -8,7 +9,7 @@ import { configurationError, supabase } from './supabase.js';
 // production build without Supabase settings.
 export const mode = supabase ? 'live' : configurationError ? 'broken' : 'demo';
 
-const postColumns = 'id,title,description,category,type,location,created_at,expires_at,author_id,status,contact_whatsapp,price,request_status,photos';
+const postColumns = 'id,title,description,category,type,location,created_at,expires_at,edited_at,author_id,status,contact_whatsapp,price,request_status,photos';
 const PHOTO_BUCKET = 'post-photos';
 const businessColumns = 'id,owner_id,name,category,description,address,hours,phone,phone_is_whatsapp,lat,lon,status,review_note,created_at,updated_at';
 const daysFromNow = days => new Date(Date.now() + days * 86400000).toISOString();
@@ -101,6 +102,7 @@ const live = {
     return { data: data?.id, error };
   },
   closePost: id => supabase.rpc('close_post', { p_post_id: id }),
+  editPost: (post, form) => supabase.rpc('edit_post', toEditRpc(post, form)),
   renewPost: id => supabase.rpc('renew_post', { p_post_id: id }),
   photoUrl: path => supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl,
 
@@ -239,6 +241,15 @@ const demo = {
     const post = { ...fields, contact_whatsapp: fields.contact_whatsapp ? 'demo' : null, photos, id: `meu-${crypto.randomUUID()}`, author_id: DEMO_USER.id, status: 'active', created_at: new Date().toISOString(), expires_at: daysFromNow(POST_LIFE_DAYS), request_status: kinds[input.kind].type === 'pedido' ? 'open' : null };
     const error = saveDemo({ ...state, posts: [post, ...state.posts] });
     return error ? Promise.resolve({ data: null, error }) : ok(post.id);
+  },
+  editPost: (post, form) => {
+    const state = loadDemo();
+    if (!state.cpf) return fail('CPF01', 'CPF required');
+    if (!state.posts.some(item => item.id === post.id)) return fail('42501', 'Only your own posts can be edited');
+    const rpc = toEditRpc(post, form);
+    const changes = { title: rpc.p_title, description: rpc.p_description, location: rpc.p_location, price: rpc.p_price, contact_whatsapp: rpc.p_contact_whatsapp ? 'demo' : null, edited_at: new Date().toISOString() };
+    const error = saveDemo({ ...state, posts: state.posts.map(item => item.id === post.id ? { ...item, ...changes } : item) });
+    return Promise.resolve({ data: null, error });
   },
   closePost: id => {
     const state = loadDemo();
