@@ -1,4 +1,4 @@
-import { DEFAULT_MUNICIPALITY_ID, POST_LIFE_DAYS, categoryById, demoPosts, expandSearchTerms, kinds, matchesSearch, normalizeCpf, normalizeWhatsApp, parsePrice, reportReasons } from './data.js';
+import { DEFAULT_MUNICIPALITY_ID, POST_LIFE_DAYS, categoryById, demoPosts, expandSearchTerms, kinds, matchesSearch, normalizeCpf, normalizeWhatsApp, parsePrice, reportReasons, takesPrice } from './data.js';
 import { toBusinessRpc } from './business.js';
 import { blobToDataUrl, shrinkPhoto } from './photos.js';
 import { readLocalValue, writeLocalValue } from './storage.js';
@@ -16,7 +16,7 @@ const daysFromNow = days => new Date(Date.now() + days * 86400000).toISOString()
 function toInsert(input) {
   const kind = kinds[input.kind];
   const contact = input.whatsapp.trim() ? normalizeWhatsApp(input.whatsapp) : null;
-  const price = input.kind === 'ofereco' && input.price.trim() ? parsePrice(input.price) : null;
+  const price = takesPrice(input.kind, input.category) && input.price.trim() ? parsePrice(input.price) : null;
   return {
     type: kind.type,
     category: input.kind === 'aviso' ? 'avisos' : input.category,

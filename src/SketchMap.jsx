@@ -32,11 +32,13 @@ const RIVER_BANK = sketchPath(river);
 const AREAS = areas.map(area => ({ ...area, wash: sketchPath(area.d, WASH) }));
 const STREETS = streets.map(street => ({ ...street, sketch: sketchPath(street.d) }));
 
-// The map always shows its full height. On a narrow screen it is taller than its width allows,
-// so it shows only part of the width (vw, in map units) and can be dragged sideways.
+// The map always shows its full height; vw is how many map units fit across the frame. On a narrow
+// screen that is less than the map, which can then be dragged sideways; on a wide screen it can be
+// more, and the drawing is centred until it is zoomed in far enough to fill the frame.
 const clampView = ({ k, x, y }, vw) => {
   const zoom = Math.min(MAX_ZOOM, Math.max(1, k));
-  return { k: zoom, x: Math.min(0, Math.max(vw - W * zoom, x)), y: Math.min(0, Math.max(H - H * zoom, y)) };
+  const left = W * zoom <= vw ? (vw - W * zoom) / 2 : Math.min(0, Math.max(vw - W * zoom, x));
+  return { k: zoom, x: left, y: Math.min(0, Math.max(H - H * zoom, y)) };
 };
 const viewAround = ([cx, cy], k, vw) => clampView({ k, x: vw / 2 - cx * k, y: H / 2 - cy * k }, vw);
 
@@ -129,7 +131,7 @@ export default function SketchMap({ pins = [], selected = null, onSelect = () =>
       const box = svg.getBoundingClientRect();
       if (!box.height) return;
       const ppu = box.height / H;
-      const width = Math.min(W, box.width / ppu);
+      const width = box.width / ppu;
       vwRef.current = width;
       setPxPerUnit(ppu);
       setVw(width);

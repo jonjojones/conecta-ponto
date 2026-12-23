@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Camera, HandHelping, Megaphone, ShoppingBasket, X } from 'lucide-react';
 import { api, mode } from '../api.js';
-import { categories, categoryById, kinds, places, validatePost } from '../data.js';
+import { categories, categoryById, kinds, places, takesPrice, validatePost } from '../data.js';
 import { MAX_PHOTOS, photoProblem, shrinkPhoto } from '../photos.js';
 import { readPostDraft, writePostDraft } from '../storage.js';
 import { CategoryIcon } from '../ui.jsx';
 
 const examples = {
-  preciso: { vendas: 'Ex.: Procuro ovos caipiras', servicos: 'Ex.: Preciso de um eletricista', trabalho: 'Ex.: Procuro trabalho como ajudante', caronas: 'Ex.: Preciso de carona para Pirapora' },
-  ofereco: { vendas: 'Ex.: Vendo queijo caseiro', servicos: 'Ex.: Faço consertos elétricos', trabalho: 'Ex.: Vaga para ajudante de obra', caronas: 'Ex.: Carona para Montes Claros no sábado' },
+  preciso: { vendas: 'Ex.: Procuro ovos caipiras', servicos: 'Ex.: Preciso de um eletricista', trabalho: 'Ex.: Procuro trabalho como ajudante', caronas: 'Ex.: Preciso de carona para Pirapora', doacoes: 'Ex.: Preciso de roupa de frio para criança' },
+  ofereco: { vendas: 'Ex.: Vendo queijo caseiro', servicos: 'Ex.: Faço consertos elétricos', trabalho: 'Ex.: Vaga para ajudante de obra', caronas: 'Ex.: Carona para Montes Claros no sábado', doacoes: 'Ex.: Doo um berço em bom estado' },
   aviso: { avisos: 'Ex.: Cachorro encontrado perto da praça' }
 };
 const kindIcons = { preciso: HandHelping, ofereco: ShoppingBasket, aviso: Megaphone };
@@ -57,7 +57,7 @@ export default function Publish({ navigate, user, signIn, needsCpf, cpfGate, onC
 
   async function submit(event) {
     event.preventDefault();
-    const input = { ...draft, price: draft.kind === 'ofereco' ? draft.price : '', whatsapp, photos };
+    const input = { ...draft, price: takesPrice(draft.kind, draft.category) ? draft.price : '', whatsapp, photos };
     const found = validatePost(input);
     setErrors(found);
     if (Object.keys(found).length) return;
@@ -107,7 +107,7 @@ export default function Publish({ navigate, user, signIn, needsCpf, cpfGate, onC
     </div>
   </div>;
 
-  const showPrice = draft.kind === 'ofereco';
+  const showPrice = takesPrice(draft.kind, draft.category);
   return <div className="page publish">
     <button className="back-link" onClick={() => update(draft.kind === 'aviso' ? { kind: '', category: '' } : { category: '' })}><ArrowLeft size={20} /> Voltar</button>
     <p className="step-label">{kinds[draft.kind].label} · {categoryById(draft.category)?.name}</p>
