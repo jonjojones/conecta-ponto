@@ -35,7 +35,8 @@ export function Rules({ navigate }) {
         <li>O que você precisa: um serviço, uma carona, um produto, uma ajuda.</li>
         <li>O que você vende ou oferece, com preço se quiser.</li>
         <li>Vagas de trabalho e quem procura trabalho.</li>
-        <li>Avisos para a cidade: eventos, achados e perdidos, doações, recados.</li>
+        <li>Doações: o que você quer doar ou precisa receber, sem cobrar nada.</li>
+        <li>Avisos para a cidade: eventos, achados e perdidos, recados.</li>
       </ul>
     </section>
     <section className="panel">

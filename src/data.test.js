@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { categories, daysLeft, places, demoPosts, expiryText, greeting, reportReasons, seasonalNote, expandSearchTerms, formatCpfInput, kindOf, matchesSearch, normalize, normalizeCpf, normalizeWhatsApp, parsePrice, postTag, timeAgo, validatePost } from './data.js';
+import { categories, daysLeft, places, demoPosts, expiryText, greeting, reportReasons, seasonalNote, expandSearchTerms, formatCpfInput, kindOf, matchesSearch, normalize, normalizeCpf, normalizeWhatsApp, parsePrice, postTag, takesPrice, timeAgo, validatePost } from './data.js';
 
-test('the mural has exactly five categories', () => {
-  assert.deepEqual(categories.map(category => category.id), ['vendas', 'servicos', 'trabalho', 'caronas', 'avisos']);
+test('the mural has exactly six categories, the same as the database allows', () => {
+  assert.deepEqual(categories.map(category => category.id), ['vendas', 'servicos', 'trabalho', 'caronas', 'doacoes', 'avisos']);
 });
 
 test('demo posts only use mural categories and kinds', () => {
@@ -19,6 +19,8 @@ test('post tags say what the post is in plain words', () => {
   assert.equal(postTag({ type: 'oferta', category: 'vendas' }), 'Vendo');
   assert.equal(postTag({ type: 'oferta', category: 'caronas' }), 'Ofereço');
   assert.equal(postTag({ type: 'anuncio', category: 'avisos' }), 'Aviso');
+  assert.equal(postTag({ type: 'oferta', category: 'doacoes' }), 'Doação');
+  assert.equal(postTag({ type: 'pedido', category: 'doacoes' }), 'Preciso');
   assert.equal(kindOf({ type: 'pedido' }), 'preciso');
   assert.equal(kindOf({ type: 'anuncio' }), 'aviso');
 });
@@ -103,4 +105,12 @@ test('greeting and seasonal notes follow the local calendar', () => {
 test('place suggestions are unique and include the centre and the communities', () => {
   assert.equal(new Set(places).size, places.length);
   for (const place of ['Centro', 'Praça Santana', 'Repartimento', 'São Gregório']) assert.ok(places.includes(place), place);
+});
+
+test('donations never carry a price; sales and offers can', () => {
+  assert.equal(takesPrice('ofereco', 'doacoes'), false);
+  assert.equal(takesPrice('ofereco', 'vendas'), true);
+  assert.equal(takesPrice('ofereco', 'servicos'), true);
+  assert.equal(takesPrice('preciso', 'vendas'), false);
+  assert.equal(takesPrice('aviso', 'avisos'), false);
 });

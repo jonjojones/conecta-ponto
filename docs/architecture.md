@@ -20,7 +20,7 @@ There is no application API hosted by the Worker. All privileged data access mus
 - `src/photos.js`: shrinking photos in the browser before upload.
 - `src/ui.jsx`: post card, kind tag, WhatsApp/reply button, CPF step, empty state.
 - `src/api.js`: the only module that talks to Supabase; also provides a browser-local demo backend with the same functions.
-- `src/data.js`: the five categories, post kinds, demo posts, search terms, validation, price parsing, time-ago text, WhatsApp and CPF helpers.
+- `src/data.js`: the six categories, post kinds, demo posts, search terms, validation, price parsing, time-ago text, WhatsApp and CPF helpers.
 - `src/storage.js`: guarded browser storage and the post draft.
 - `src/sharing.js`: post links and WhatsApp click-to-chat/share URLs.
 - `src/supabase.js`: optional browser Supabase client from Vite environment variables.
