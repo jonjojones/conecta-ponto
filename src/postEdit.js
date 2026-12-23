@@ -1,5 +1,5 @@
 import { formatPhone } from './business.js';
-import { kindOf, normalizeWhatsApp, parsePrice, takesPrice } from './data.js';
+import { kindOf, normalizeWhatsApp, parsePrice, takesPrice, takesRide, tidyDestination } from './data.js';
 
 // Editing a post: its kind and category stay; the rest can be corrected.
 
@@ -14,7 +14,10 @@ export function postToEditForm(post) {
     location: post.location || '',
     price,
     // The demo keeps only "demo" instead of a number; nothing to show then.
-    whatsapp: post.contact_whatsapp && post.contact_whatsapp !== 'demo' ? formatPhone(post.contact_whatsapp) : ''
+    whatsapp: post.contact_whatsapp && post.contact_whatsapp !== 'demo' ? formatPhone(post.contact_whatsapp) : '',
+    rideDestination: post.ride_destination || '',
+    rideDate: post.ride_date || '',
+    rideSeats: post.ride_seats ? String(post.ride_seats) : ''
   };
 }
 
@@ -26,6 +29,9 @@ export function toEditRpc(post, form) {
     p_description: form.description.trim(),
     p_location: form.location.trim(),
     p_price: takesPrice(kindOf(post), post.category) && form.price.trim() ? parsePrice(form.price) : null,
-    p_contact_whatsapp: form.whatsapp.trim() ? normalizeWhatsApp(form.whatsapp) : null
+    p_contact_whatsapp: form.whatsapp.trim() ? normalizeWhatsApp(form.whatsapp) : null,
+    ...(takesRide(kindOf(post), post.category)
+      ? { p_ride_date: form.rideDate, p_ride_destination: tidyDestination(form.rideDestination), p_ride_seats: form.rideSeats ? Number(form.rideSeats) : null }
+      : { p_ride_date: null, p_ride_destination: null, p_ride_seats: null })
   };
 }

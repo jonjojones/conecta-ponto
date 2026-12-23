@@ -6,9 +6,14 @@ export const EMPTY_POST_DRAFT = Object.freeze({
   title: '',
   description: '',
   location: '',
-  price: ''
+  price: '',
+  rideDestination: '',
+  rideDate: '',
+  rideSeats: ''
 });
 const DRAFT_FIELDS = Object.keys(EMPTY_POST_DRAFT);
+// Added later: drafts saved before rides existed do not have them.
+const OPTIONAL_FIELDS = new Set(['rideDestination', 'rideDate', 'rideSeats']);
 const CATEGORY_IDS = new Set(categories.map(category => category.id));
 
 export function readLocalValue(key, storage) {
@@ -45,12 +50,12 @@ export function readPostDraft(storage) {
   try {
     const parsed = JSON.parse(stored.value);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)
-      || DRAFT_FIELDS.some(field => typeof parsed[field] !== 'string')
+      || DRAFT_FIELDS.some(field => typeof parsed[field] !== 'string' && !(OPTIONAL_FIELDS.has(field) && parsed[field] === undefined))
       || (parsed.kind !== '' && !kinds[parsed.kind])
       || (parsed.category !== '' && !CATEGORY_IDS.has(parsed.category))) {
       throw new TypeError('Invalid post draft');
     }
-    return { value: Object.fromEntries(DRAFT_FIELDS.map(field => [field, parsed[field]])), error: null };
+    return { value: Object.fromEntries(DRAFT_FIELDS.map(field => [field, parsed[field] ?? ''])), error: null };
   } catch (error) {
     return { value: { ...EMPTY_POST_DRAFT }, error };
   }
@@ -58,6 +63,6 @@ export function readPostDraft(storage) {
 
 export function writePostDraft(draft, storage) {
   const value = Object.fromEntries(DRAFT_FIELDS.map(field => [field, draft[field] ?? '']));
-  const empty = !value.title && !value.description && !value.location && !value.price;
+  const empty = !value.title && !value.description && !value.location && !value.price && !value.rideDestination && !value.rideDate && !value.rideSeats;
   return empty ? removeLocalValue('post-draft', storage) : writeLocalValue('post-draft', JSON.stringify(value), storage);
 }

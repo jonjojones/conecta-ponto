@@ -36,3 +36,9 @@ test('long text is cut at a word with an ellipsis', () => {
 test('values are escaped before going into HTML', () => {
   assert.equal(escapeHtml(`<script>"a" & 'b'</script>`), '&lt;script&gt;&quot;a&quot; &amp; &#39;b&#39;&lt;/script&gt;');
 });
+
+test('a ride preview leads with where, the fixed day and the seats', () => {
+  const ride = { id: 'r1', type: 'oferta', category: 'caronas', title: 'Carona para Pirapora', description: 'Saio cedo da praça.', location: 'Centro', price: null, photos: [], ride_date: '2026-12-26', ride_destination: 'Pirapora', ride_seats: 3 };
+  const meta = shareMeta(ride, { origin: 'https://example.test', photoUrl: path => path });
+  assert.match(meta.description, /^Ofereço · Para Pirapora · sáb\.?, 26\/12 · 3 vagas — Saio cedo/);
+});

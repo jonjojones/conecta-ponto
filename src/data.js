@@ -51,15 +51,21 @@ export function takesPrice(kind, category) {
 const minutesAgo = (now, minutes) => new Date(now - minutes * 60000).toISOString();
 
 // Fictional posts for the local demonstration (no Supabase configured). Never used in production.
+// A demo trip some days from now, ending with its day like a real one.
+function demoRide(now, destination, inDays, seats) {
+  const date = addDays(localDateString(new Date(now)), inDays);
+  return { ride_destination: destination, ride_date: date, ride_seats: seats, expires_at: new Date(`${addDays(date, 1)}T00:00:00-03:00`).toISOString() };
+}
+
 export function demoPosts(now = Date.now()) {
   return [
     { id: 'demo-eletricista', type: 'pedido', category: 'servicos', title: 'Preciso de eletricista', description: 'A luz da cozinha parou de funcionar e o disjuntor desarma. Alguém pode vir olhar esta semana?', location: 'Zona rural', created_at: minutesAgo(now, 35), contact_whatsapp: 'demo', request_status: 'open' },
     { id: 'demo-queijo', type: 'oferta', category: 'vendas', title: 'Queijo caseiro fresquinho', description: 'Queijo feito na roça toda semana. Entrego no Centro às sextas.', location: 'Zona rural', created_at: minutesAgo(now, 140), contact_whatsapp: 'demo', price: 35 },
-    { id: 'demo-carona', type: 'oferta', category: 'caronas', title: 'Carona para Montes Claros no sábado', description: 'Saio às 6h e volto no fim da tarde. Tenho duas vagas para dividir a gasolina.', location: 'Centro', created_at: minutesAgo(now, 300), contact_whatsapp: 'demo' },
+    { id: 'demo-carona', type: 'oferta', category: 'caronas', title: 'Carona para Montes Claros', description: 'Saio às 6h e volto no fim da tarde. Tenho duas vagas para dividir a gasolina.', location: 'Centro', created_at: minutesAgo(now, 300), contact_whatsapp: 'demo', ...demoRide(now, 'Montes Claros', 3, 2) },
     { id: 'demo-colheita', type: 'oferta', category: 'trabalho', title: 'Ajuda na colheita de milho', description: 'Trabalho por diária durante duas semanas. Combinar valor e horário.', location: 'Zona rural', created_at: minutesAgo(now, 60 * 20), contact_whatsapp: null },
     { id: 'demo-cachorro', type: 'anuncio', category: 'avisos', title: 'Cachorro encontrado perto da praça', description: 'Cachorro marrom, manso, com coleira azul. Está comigo até achar a família.', location: 'Praça central', created_at: minutesAgo(now, 60 * 26), contact_whatsapp: 'demo' },
     { id: 'demo-bicicleta', type: 'oferta', category: 'vendas', title: 'Bicicleta usada', description: 'Bicicleta aro 26 em bom estado, pneus novos.', location: 'Centro', created_at: minutesAgo(now, 60 * 30), contact_whatsapp: null, price: 250 },
-    { id: 'demo-encomenda', type: 'pedido', category: 'caronas', title: 'Alguém vai a Pirapora?', description: 'Preciso trazer um remédio que chegou na farmácia de lá. Pago o favor.', location: 'Centro', created_at: minutesAgo(now, 60 * 50), contact_whatsapp: null, request_status: 'open' },
+    { id: 'demo-encomenda', type: 'pedido', category: 'caronas', title: 'Alguém vai a Pirapora?', description: 'Preciso trazer um remédio que chegou na farmácia de lá. Pago o favor.', location: 'Centro', created_at: minutesAgo(now, 60 * 50), contact_whatsapp: null, request_status: 'open', ...demoRide(now, 'Pirapora', 2, 1) },
     { id: 'demo-costura', type: 'oferta', category: 'servicos', title: 'Costura e ajustes de roupa', description: 'Faço barras, ajustes e consertos. Atendo em casa, no Centro.', location: 'Centro', created_at: minutesAgo(now, 60 * 72), contact_whatsapp: 'demo' },
     { id: 'demo-trabalho', type: 'pedido', category: 'trabalho', title: 'Procuro trabalho como ajudante', description: 'Tenho experiência em obra e na roça. Posso começar na hora.', location: 'Ponto Chique', created_at: minutesAgo(now, 60 * 96), contact_whatsapp: 'demo', request_status: 'open' },
     { id: 'demo-feira', type: 'anuncio', category: 'avisos', title: 'Feira da comunidade no domingo', description: 'Produtores e artesãos da região na praça, das 7h às 12h.', location: 'Praça Santana', created_at: minutesAgo(now, 60 * 120), contact_whatsapp: null },
@@ -143,11 +149,61 @@ export function expandSearchTerms(value) {
 export function matchesSearch(post, query) {
   const terms = expandSearchTerms(query);
   if (!terms.length) return true;
-  const text = normalize([post.title, post.description, post.location].filter(Boolean).join(' '));
+  const text = normalize([post.title, post.description, post.location, post.ride_destination].filter(Boolean).join(' '));
   return terms.some(term => text.includes(term));
 }
 
-export function validatePost(form) {
+// Rides: a carona post says where it goes, on which day and how many seats (offered, or needed).
+export const rideDestinationSuggestions = ['Pirapora', 'Montes Claros', 'Ibiaí', 'Várzea da Palma', 'Belo Horizonte'];
+export const MAX_RIDE_SEATS = 8;
+export const RIDE_DAYS_AHEAD = 120;
+
+// "  pirapora " is saved as "Pirapora", as the database does, so a town reads the same everywhere.
+export function tidyDestination(value) {
+  const clean = String(value || '').trim();
+  return clean.charAt(0).toLocaleUpperCase('pt-BR') + clean.slice(1);
+}
+
+export function takesRide(kind, category) {
+  return category === 'caronas' && kind !== 'aviso';
+}
+
+// "YYYY-MM-DD" for the phone's own day, and that day moved by some days.
+export function localDateString(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+export function addDays(dateString, days) {
+  const [year, month, day] = dateString.split('-').map(Number);
+  return localDateString(new Date(year, month - 1, day + days));
+}
+
+// "hoje", "amanhã" or "sáb., 27/12".
+export function rideDateText(value, now = new Date()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return '';
+  const today = localDateString(now);
+  if (value === today) return 'hoje';
+  if (value === addDays(today, 1)) return 'amanhã';
+  return rideDayText(value);
+}
+
+// "sáb., 27/12", for places that are read on another day (a shared link's preview).
+export function rideDayText(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return '';
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day, 12)).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+}
+
+// The trip in a few words, for cards and link previews: ["Para Pirapora", "sáb., 27/12", "3 vagas"].
+export function rideSummary(post, now = new Date(), { fixedDate = false } = {}) {
+  if (post.category !== 'caronas' || !post.ride_destination) return [];
+  const seats = Number(post.ride_seats);
+  const seatText = !seats ? '' : post.type === 'pedido'
+    ? (seats === 1 ? '1 pessoa' : `${seats} pessoas`)
+    : (seats === 1 ? '1 vaga' : `${seats} vagas`);
+  return [`Para ${post.ride_destination}`, fixedDate ? rideDayText(post.ride_date) : rideDateText(post.ride_date, now), seatText].filter(Boolean);
+}
+
+export function validatePost(form, now = new Date()) {
   const errors = {};
   const title = form.title.trim();
   const description = form.description.trim();
@@ -158,6 +214,18 @@ export function validatePost(form) {
   if (form.location.trim().length > 100) errors.location = 'Use até 100 letras.';
   if (form.price.trim() && parsePrice(form.price) === null) errors.price = 'Digite um valor como 35 ou 35,50, ou deixe em branco.';
   if (form.whatsapp.trim() && !normalizeWhatsApp(form.whatsapp)) errors.whatsapp = 'Digite um número com DDD, como (38) 99999-1234.';
+  if (takesRide(form.kind, form.category)) {
+    const destination = (form.rideDestination || '').trim();
+    const date = form.rideDate || '';
+    const today = localDateString(now);
+    if (destination.length < 2 || destination.length > 60) errors.rideDestination = 'Escreva para onde é a viagem.';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.rideDate = 'Escolha o dia da viagem.';
+    else if (date < today) errors.rideDate = 'Esse dia já passou. Escolha hoje ou um dia que ainda vem.';
+    else if (date > addDays(today, RIDE_DAYS_AHEAD)) errors.rideDate = 'Escolha um dia nos próximos 4 meses.';
+    const seats = String(form.rideSeats || '');
+    if (seats && !(/^\d+$/.test(seats) && Number(seats) >= 1 && Number(seats) <= MAX_RIDE_SEATS)) errors.rideSeats = `Escolha de 1 a ${MAX_RIDE_SEATS}.`;
+    else if (!seats && form.kind === 'ofereco') errors.rideSeats = 'Diga quantas vagas tem.';
+  }
   return errors;
 }
 

@@ -97,6 +97,21 @@ select ('5eed1000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid,
   case when type = 'pedido' then now() - make_interval(mins => minutes_ago) + interval '30 days' end
 from showcase_posts;
 
+-- The three rides get their trips: Montes Claros on the next Saturday, Pirapora on the next
+-- Monday, Várzea da Palma on the next Wednesday (after today, in Brazil). A trip leaves the mural when
+-- its day ends, so run this again (or the seed) for a showcase on a later week.
+with today as (select (now() at time zone 'America/Sao_Paulo')::date as d)
+update public.publications p
+set ride_destination = trip.destination,
+    ride_seats = trip.seats,
+    ride_date = (select d + 1 + ((trip.weekday - extract(dow from d)::int + 6) % 7) from today)
+from (values
+  (18, 'Montes Claros', 3, 6),
+  (19, 'Pirapora', 1, 1),
+  (20, 'Várzea da Palma', 2, 3)
+) as trip(n, destination, seats, weekday)
+where p.id = ('5eed1000-0000-4000-8000-0000000000' || lpad(trip.n::text, 2, '0'))::uuid;
+
 -- 3. Two posts on the owner's account, each with replies from residents (these create the
 -- owner's notifications through the usual trigger).
 insert into public.publications (id, author_id, title, description, category, type, location, price, created_at, expires_at)

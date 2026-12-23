@@ -16,9 +16,17 @@ test('post drafts round-trip known fields and never keep a WhatsApp number', () 
   writePostDraft({ kind: 'ofereco', category: 'vendas', title: 'Queijo caseiro', description: 'Queijo da roça toda semana.', location: 'Centro', price: '35,50', whatsapp: '38999991234' }, storage);
   assert.equal(storage.getItem('post-draft').includes('38999991234'), false);
   assert.deepEqual(readPostDraft(storage), {
-    value: { kind: 'ofereco', category: 'vendas', title: 'Queijo caseiro', description: 'Queijo da roça toda semana.', location: 'Centro', price: '35,50' },
+    value: { kind: 'ofereco', category: 'vendas', title: 'Queijo caseiro', description: 'Queijo da roça toda semana.', location: 'Centro', price: '35,50', rideDestination: '', rideDate: '', rideSeats: '' },
     error: null
   });
+});
+
+test('a ride draft keeps its trip, and drafts saved before rides existed still open', () => {
+  const storage = createStorage();
+  writePostDraft({ ...EMPTY_POST_DRAFT, kind: 'ofereco', category: 'caronas', rideDestination: 'Pirapora', rideDate: '2026-12-27', rideSeats: '3' }, storage);
+  assert.deepEqual(readPostDraft(storage).value, { ...EMPTY_POST_DRAFT, kind: 'ofereco', category: 'caronas', rideDestination: 'Pirapora', rideDate: '2026-12-27', rideSeats: '3' });
+  const old = createStorage({ 'post-draft': JSON.stringify({ kind: 'ofereco', category: 'vendas', title: 'Queijo caseiro', description: '', location: '', price: '' }) });
+  assert.deepEqual(readPostDraft(old), { value: { ...EMPTY_POST_DRAFT, kind: 'ofereco', category: 'vendas', title: 'Queijo caseiro' }, error: null });
 });
 
 test('an empty draft is removed instead of stored', () => {

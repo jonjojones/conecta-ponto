@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { ArrowRight, BriefcaseBusiness, Camera, CarFront, HandHeart, MapPin, Megaphone, MessageCircle, ShieldCheck, ShoppingBasket, Wrench } from 'lucide-react';
+import { ArrowRight, BriefcaseBusiness, CalendarDays, Camera, CarFront, HandHeart, MapPin, Megaphone, MessageCircle, Navigation, ShieldCheck, ShoppingBasket, Users, Wrench } from 'lucide-react';
 import { api, isDemoContact } from './api.js';
-import { categoryById, formatCpfInput, formatPrice, normalizeCpf, postTag, timeAgo } from './data.js';
+import { MAX_RIDE_SEATS, RIDE_DAYS_AHEAD, addDays, categoryById, formatCpfInput, formatPrice, localDateString, normalizeCpf, postTag, rideDestinationSuggestions, rideSummary, timeAgo } from './data.js';
 import { createWhatsAppUrl } from './sharing.js';
 
 const icons = { ShoppingBasket, Wrench, BriefcaseBusiness, CarFront, HandHeart, Megaphone };
@@ -33,6 +33,39 @@ export function ContactButton({ post, onDemoContact, onReply, large = false }) {
   return <button type="button" className={`reply-button ${large ? 'large' : ''}`} onClick={onReply}><MessageCircle size={20} /> Responder aqui</button>;
 }
 
+// Where a trip goes, on which day and how many: shown on cards and on the post page.
+export function RideLine({ post, large = false }) {
+  const [destination, date, seats] = rideSummary(post);
+  if (!destination) return null;
+  return <p className={`ride-line${large ? ' large' : ''}`}>
+    <span><Navigation size={large ? 18 : 15} aria-hidden="true" /> <strong>{destination}</strong></span>
+    {date && <span><CalendarDays size={large ? 18 : 15} aria-hidden="true" /> {date}</span>}
+    {seats && <span><Users size={large ? 18 : 15} aria-hidden="true" /> {seats}</span>}
+  </p>;
+}
+
+// The trip part of the publish and edit forms, for carona offers and requests.
+export function RideFields({ form, errors, update, idPrefix }) {
+  const today = localDateString();
+  const offering = form.kind === 'ofereco';
+  return <fieldset className="ride-fields">
+    <legend>A viagem</legend>
+    <label>Para onde?<input value={form.rideDestination} maxLength={60} onChange={event => update({ rideDestination: event.target.value })} placeholder="Ex.: Pirapora, Montes Claros" list={`${idPrefix}-destinos`} autoComplete="off" />
+      <datalist id={`${idPrefix}-destinos`}>{rideDestinationSuggestions.map(place => <option key={place} value={place} />)}</datalist>
+      {errors.rideDestination && <small className="field-error">{errors.rideDestination}</small>}</label>
+    <div className="ride-row">
+      <label>Quando?<input type="date" value={form.rideDate} min={today} max={addDays(today, RIDE_DAYS_AHEAD)} onChange={event => update({ rideDate: event.target.value })} />
+        {errors.rideDate && <small className="field-error">{errors.rideDate}</small>}</label>
+      <label>{offering ? 'Vagas' : <>Quantas pessoas? <span className="optional">(opcional)</span></>}<select value={form.rideSeats} onChange={event => update({ rideSeats: event.target.value })}>
+        <option value="">{offering ? 'Escolha' : '—'}</option>
+        {Array.from({ length: MAX_RIDE_SEATS }, (_, index) => String(index + 1)).map(count => <option key={count} value={count}>{count}</option>)}
+      </select>
+        {errors.rideSeats && <small className="field-error">{errors.rideSeats}</small>}</label>
+    </div>
+    <small className="hint">A publicação sai do mural sozinha quando o dia da viagem acaba.</small>
+  </fieldset>;
+}
+
 export function PostCard({ post, navigate, onDemoContact }) {
   const category = categoryById(post.category);
   const open = () => navigate(`/p/${encodeURIComponent(post.id)}`);
@@ -48,6 +81,7 @@ export function PostCard({ post, navigate, onDemoContact }) {
       <span className="post-time">{timeAgo(post.created_at)}</span>
     </div>
     <h2><button className="post-title" onClick={open}>{post.title}</button></h2>
+    <RideLine post={post} />
     <p className="post-description">{post.description}</p>
     <div className="post-facts">
       {post.price != null && <strong className="post-price">{formatPrice(post.price)}</strong>}

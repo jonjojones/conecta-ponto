@@ -7,7 +7,7 @@ import { escapeHtml, shareMeta } from '../src/shareMeta.js';
 // unchanged page: the app itself never depends on this.
 
 const POST_PATH = /^\/p\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i;
-const POST_FIELDS = 'id,title,description,category,type,location,price,photos';
+const POST_FIELDS = 'id,title,description,category,type,location,price,photos,ride_date,ride_destination,ride_seats';
 
 async function loadPost(id, env) {
   // The public (anon) key, as in the app: the database only returns posts that are on the mural.

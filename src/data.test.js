@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { categories, daysLeft, places, demoPosts, expiryText, greeting, reportReasons, seasonalNote, expandSearchTerms, formatCpfInput, kindOf, matchesSearch, normalize, normalizeCpf, normalizeWhatsApp, parsePrice, postTag, takesPrice, timeAgo, validatePost } from './data.js';
+import { categories, daysLeft, places, demoPosts, expiryText, greeting, reportReasons, seasonalNote, expandSearchTerms, formatCpfInput, kindOf, matchesSearch, normalize, normalizeCpf, normalizeWhatsApp, parsePrice, postTag, takesPrice, timeAgo, validatePost, addDays, localDateString, rideDateText, rideSummary, takesRide, tidyDestination } from './data.js';
 
 test('the mural has exactly six categories, the same as the database allows', () => {
   assert.deepEqual(categories.map(category => category.id), ['vendas', 'servicos', 'trabalho', 'caronas', 'doacoes', 'avisos']);
@@ -113,4 +113,67 @@ test('donations never carry a price; sales and offers can', () => {
   assert.equal(takesPrice('ofereco', 'servicos'), true);
   assert.equal(takesPrice('preciso', 'vendas'), false);
   assert.equal(takesPrice('aviso', 'avisos'), false);
+});
+
+const rideNow = new Date(2026, 11, 23, 10);
+const rideForm = { kind: 'ofereco', category: 'caronas', title: 'Carona para Pirapora', description: 'Saio cedo da praça e volto à tarde.', location: 'Centro', price: '', whatsapp: '', rideDestination: 'Pirapora', rideDate: '2026-12-27', rideSeats: '3' };
+
+test('dates are counted on the phone\'s own calendar, across months and years', () => {
+  assert.equal(localDateString(rideNow), '2026-12-23');
+  assert.equal(addDays('2026-12-30', 3), '2027-01-02');
+  assert.equal(addDays('2027-03-01', -1), '2027-02-28');
+});
+
+test('only carona offers and requests take a trip', () => {
+  assert.equal(takesRide('ofereco', 'caronas'), true);
+  assert.equal(takesRide('preciso', 'caronas'), true);
+  assert.equal(takesRide('ofereco', 'vendas'), false);
+  assert.equal(takesRide('aviso', 'avisos'), false);
+});
+
+test('a ride needs a destination and a day from today to four months ahead; offers say their seats', () => {
+  assert.deepEqual(validatePost(rideForm, rideNow), {});
+  assert.deepEqual(validatePost({ ...rideForm, rideDate: '2026-12-23' }, rideNow), {});
+  assert.ok(validatePost({ ...rideForm, rideDestination: ' P ' }, rideNow).rideDestination);
+  assert.ok(validatePost({ ...rideForm, rideDate: '' }, rideNow).rideDate);
+  assert.match(validatePost({ ...rideForm, rideDate: '2026-12-22' }, rideNow).rideDate, /já passou/);
+  assert.ok(validatePost({ ...rideForm, rideDate: '2027-04-23' }, rideNow).rideDate);
+  assert.deepEqual(validatePost({ ...rideForm, rideDate: '2027-04-22' }, rideNow), {});
+  assert.ok(validatePost({ ...rideForm, rideSeats: '' }, rideNow).rideSeats);
+  assert.ok(validatePost({ ...rideForm, rideSeats: '9' }, rideNow).rideSeats);
+  assert.ok(validatePost({ ...rideForm, rideSeats: '1.5' }, rideNow).rideSeats);
+  assert.deepEqual(validatePost({ ...rideForm, kind: 'preciso', rideSeats: '' }, rideNow), {});
+  // Other categories ignore the trip fields.
+  assert.deepEqual(validatePost({ ...rideForm, category: 'vendas', rideDate: '', rideDestination: '' }, rideNow), {});
+});
+
+test('a trip reads as where, when and how many', () => {
+  assert.equal(rideDateText('2026-12-23', rideNow), 'hoje');
+  assert.equal(rideDateText('2026-12-24', rideNow), 'amanhã');
+  assert.match(rideDateText('2026-12-27', rideNow), /27\/12/);
+  assert.equal(rideDateText('', rideNow), '');
+  const offer = { type: 'oferta', category: 'caronas', ride_destination: 'Pirapora', ride_date: '2026-12-24', ride_seats: 3 };
+  assert.deepEqual(rideSummary(offer, rideNow), ['Para Pirapora', 'amanhã', '3 vagas']);
+  assert.deepEqual(rideSummary({ ...offer, ride_seats: 1 }, rideNow), ['Para Pirapora', 'amanhã', '1 vaga']);
+  assert.deepEqual(rideSummary({ ...offer, type: 'pedido', ride_seats: 2 }, rideNow), ['Para Pirapora', 'amanhã', '2 pessoas']);
+  assert.deepEqual(rideSummary({ ...offer, type: 'pedido', ride_seats: null }, rideNow), ['Para Pirapora', 'amanhã']);
+  assert.deepEqual(rideSummary({ ...offer, ride_destination: null }, rideNow), []);
+  assert.deepEqual(rideSummary({ ...offer, category: 'vendas' }, rideNow), []);
+});
+
+test('a search finds a ride by its destination', () => {
+  assert.equal(matchesSearch({ title: 'Carona no sábado', description: 'Saio cedo.', ride_destination: 'Montes Claros' }, 'montes claros'), true);
+});
+
+test('demo rides are on the mural in the coming days', () => {
+  const rides = demoPosts().filter(post => post.ride_date);
+  assert.equal(rides.length, 2);
+  assert.ok(rides.every(post => post.ride_date > localDateString() && post.expires_at > new Date().toISOString()));
+});
+
+test('a destination is trimmed and starts with a capital letter, like the database saves it', () => {
+  assert.equal(tidyDestination('  pirapora '), 'Pirapora');
+  assert.equal(tidyDestination('ibiaí'), 'Ibiaí');
+  assert.equal(tidyDestination('Montes Claros'), 'Montes Claros');
+  assert.equal(tidyDestination(''), '');
 });
