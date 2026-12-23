@@ -3,14 +3,15 @@ export const categories = [
   { id: 'servicos', name: 'Serviços', hint: 'Eletricista, pedreiro, costura, saúde', icon: 'Wrench', color: 'blue' },
   { id: 'trabalho', name: 'Trabalho', hint: 'Vagas e quem procura trabalho', icon: 'BriefcaseBusiness', color: 'purple' },
   { id: 'caronas', name: 'Caronas', hint: 'Caronas, transporte e encomendas', icon: 'CarFront', color: 'yellow' },
-  { id: 'avisos', name: 'Avisos', hint: 'Eventos, achados e perdidos, doações', icon: 'Megaphone', color: 'green' }
+  { id: 'doacoes', name: 'Doações', hint: 'Doe ou peça roupas, móveis, alimentos', icon: 'HandHeart', color: 'red' },
+  { id: 'avisos', name: 'Avisos', hint: 'Eventos, achados e perdidos, recados', icon: 'Megaphone', color: 'green' }
 ];
 
-// What a post is: "Preciso" (type pedido), "Ofereço"/"Vendo" (type oferta) or "Aviso" (type anuncio).
+// What a post is: "Preciso" (type pedido), "Ofereço"/"Vendo"/"Doação" (type oferta) or "Aviso" (type anuncio).
 export const kinds = {
-  preciso: { type: 'pedido', label: 'Preciso de algo', help: 'Peça ajuda, um serviço, uma carona ou um produto.' },
-  ofereco: { type: 'oferta', label: 'Quero oferecer ou vender', help: 'Venda algo, ofereça seu serviço, uma vaga ou uma carona.' },
-  aviso: { type: 'anuncio', label: 'Quero dar um aviso', help: 'Evento, achado e perdido, doação ou recado para a cidade.' }
+  preciso: { type: 'pedido', label: 'Preciso de algo', help: 'Peça ajuda, um serviço, uma carona, uma doação ou um produto.' },
+  ofereco: { type: 'oferta', label: 'Quero oferecer, vender ou doar', help: 'Venda algo, ofereça seu serviço, uma vaga, uma carona ou uma doação.' },
+  aviso: { type: 'anuncio', label: 'Quero dar um aviso', help: 'Evento, achado e perdido ou recado para a cidade.' }
 };
 
 // Suggested when typing where a post is; free text is still accepted. The town has one bairro
@@ -24,7 +25,7 @@ export const places = [
 // and terms pages). The e-mail must be filled in before launch.
 export const RESPONSIBLE_NAME = 'moradores de Ponto Chique';
 export const CONTACT_EMAIL = 'brasil.legal.projeto@gmail.com';
-export const LEGAL_UPDATED = '22 de dezembro de 2026';
+export const LEGAL_UPDATED = '23 de dezembro de 2026';
 
 export const DEFAULT_MUNICIPALITY_ID = 'c5b8c5e7-383b-4db4-b3f6-a6bc54ee165a';
 
@@ -39,7 +40,12 @@ export function kindOf(post) {
 export function postTag(post) {
   if (post.type === 'pedido') return 'Preciso';
   if (post.type === 'anuncio') return 'Aviso';
-  return post.category === 'vendas' ? 'Vendo' : 'Ofereço';
+  return post.category === 'vendas' ? 'Vendo' : post.category === 'doacoes' ? 'Doação' : 'Ofereço';
+}
+
+// Donations are free: only sales and offers carry a price.
+export function takesPrice(kind, category) {
+  return kind === 'ofereco' && category !== 'doacoes';
 }
 
 const minutesAgo = (now, minutes) => new Date(now - minutes * 60000).toISOString();

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { ArrowRight, BriefcaseBusiness, Camera, CarFront, MapPin, Megaphone, MessageCircle, ShieldCheck, ShoppingBasket, Wrench } from 'lucide-react';
+import { ArrowRight, BriefcaseBusiness, Camera, CarFront, HandHeart, MapPin, Megaphone, MessageCircle, ShieldCheck, ShoppingBasket, Wrench } from 'lucide-react';
 import { api, isDemoContact } from './api.js';
 import { categoryById, formatCpfInput, formatPrice, normalizeCpf, postTag, timeAgo } from './data.js';
 import { createWhatsAppUrl } from './sharing.js';
 
-const icons = { ShoppingBasket, Wrench, BriefcaseBusiness, CarFront, Megaphone };
+const icons = { ShoppingBasket, Wrench, BriefcaseBusiness, CarFront, HandHeart, Megaphone };
 
 export function CategoryIcon({ id, size = 20 }) {
   const Icon = icons[categoryById(id)?.icon] || Megaphone;
@@ -13,7 +13,7 @@ export function CategoryIcon({ id, size = 20 }) {
 
 export function Tag({ post }) {
   const tag = postTag(post);
-  return <span className={`tag tag-${tag === 'Preciso' ? 'need' : tag === 'Aviso' ? 'notice' : 'offer'}`}>{tag}</span>;
+  return <span className={`tag tag-${tag === 'Preciso' ? 'need' : tag === 'Aviso' ? 'notice' : tag === 'Doação' ? 'donation' : 'offer'}`}>{tag}</span>;
 }
 
 export function whatsAppMessage(post) {
