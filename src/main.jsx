@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { CirclePlus, LayoutList, Map as MapIcon, Search, User, X } from 'lucide-react';
+import { CirclePlus, LayoutList, Map as MapIcon, Search, Smartphone, User, X } from 'lucide-react';
 import { api, mode } from './api.js';
 import { categoryById } from './data.js';
 import { readLocalValue, writeLocalValue } from './storage.js';
 import { CpfGate } from './ui.jsx';
+import InstallGuide from './InstallGuide.jsx';
+import { isInstalled, phoneKind } from './install.js';
 import BusinessForm from './pages/BusinessForm.jsx';
 import City from './pages/City.jsx';
 import MapPage from './pages/MapPage.jsx';
@@ -55,7 +57,10 @@ function App() {
   const [error, setError] = useState(mode === 'broken' ? 'O aplicativo não está configurado: faltam a URL e a chave do Supabase.' : '');
   const [online, setOnline] = useState(navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState(null);
-  const [showInstall, setShowInstall] = useState(() => readLocalValue('install-dismissed').value !== '1');
+  // The "save to home screen" sheet: phones only, not once the app is on the home screen,
+  // and on its own only the first time (the footer link opens it again).
+  const [phone] = useState(() => isInstalled(window) ? null : phoneKind(navigator));
+  const [showInstall, setShowInstall] = useState(false);
   const [updateWorker, setUpdateWorker] = useState(null);
   const updateRequested = useRef(false);
 
@@ -79,11 +84,16 @@ function App() {
     const pop = () => setPath(window.location.pathname);
     const connection = () => setOnline(navigator.onLine);
     const install = event => { event.preventDefault(); setInstallPrompt(event); };
+    const installed = () => { writeLocalValue('install-guide-seen', '1'); setInstallPrompt(null); setShowInstall(false); };
     const controllerChange = () => { if (updateRequested.current) window.location.reload(); };
     window.addEventListener('popstate', pop);
     window.addEventListener('online', connection);
     window.addEventListener('offline', connection);
     window.addEventListener('beforeinstallprompt', install);
+    window.addEventListener('appinstalled', installed);
+    // Give the page a moment to show itself before the sheet slides up.
+    const firstVisit = phone && readLocalValue('install-guide-seen').value !== '1'
+      ? window.setTimeout(() => setShowInstall(true), 2500) : 0;
     if ('serviceWorker' in navigator && import.meta.env.PROD) {
       navigator.serviceWorker.addEventListener('controllerchange', controllerChange);
       navigator.serviceWorker.register('/sw.js').then(registration => {
@@ -101,6 +111,8 @@ function App() {
       window.removeEventListener('online', connection);
       window.removeEventListener('offline', connection);
       window.removeEventListener('beforeinstallprompt', install);
+      window.removeEventListener('appinstalled', installed);
+      window.clearTimeout(firstVisit);
       if ('serviceWorker' in navigator) navigator.serviceWorker.removeEventListener('controllerchange', controllerChange);
     };
   }, []);
@@ -179,6 +191,11 @@ function App() {
     if (route.page !== 'mural') navigate('/');
   }
 
+  function closeInstall() {
+    writeLocalValue('install-guide-seen', '1');
+    setShowInstall(false);
+  }
+
   const activeTab = route.page === 'business' ? 'map' : route.page;
   const tabs = [
     { page: 'mural', path: '/', label: 'Mural', icon: LayoutList },
@@ -239,15 +256,20 @@ function App() {
           <button className="link-button" onClick={() => navigate('/regras')}>Regras</button>
           <button className="link-button" onClick={() => navigate('/privacidade')}>Privacidade</button>
           <button className="link-button" onClick={() => navigate('/termos')}>Termos</button>
+          {phone && <button className="link-button" onClick={() => setShowInstall(true)}><Smartphone size={16} /> Instalar no celular</button>}
         </nav>
       </footer>
 
-      {showInstall && installPrompt && <div className="install-note">
-        <span>Coloque o Conecta Ponto na tela do seu celular.</span>
-        <button onClick={async () => { await installPrompt.prompt(); setInstallPrompt(null); }}>Instalar</button>
-        <button aria-label="Agora não" onClick={() => { writeLocalValue('install-dismissed', '1'); setShowInstall(false); }}><X size={18} /></button>
-      </div>}
     </main>
+
+    {showInstall && phone && <InstallGuide kind={phone} installPrompt={installPrompt}
+      onInstall={async () => {
+        await installPrompt.prompt();
+        const { outcome } = await installPrompt.userChoice;
+        setInstallPrompt(null);
+        if (outcome === 'accepted') closeInstall();
+      }}
+      onClose={closeInstall} />}
 
     <nav className="bottom-nav" aria-label="Navegação principal">
       {tabs.map(tab => <button key={tab.page} className={`${activeTab === tab.page ? 'active' : ''} ${tab.page === 'publish' ? 'publish-tab' : ''}`} onClick={() => navigate(tab.path)}>

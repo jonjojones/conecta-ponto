@@ -71,7 +71,7 @@ Set up database backups and test restoration before storing any real data. Plan 
 
 ## PWA manual checklist
 
-Run `npm run build && npm run preview` and use a supported browser on localhost or HTTPS. Visit once online, wait for the service worker to install, then test a reload offline. When an updated service worker is waiting, use **Atualizar** to activate it and confirm the page reloads once. On Android Chrome, use the offered install action where available. On iOS Safari, use Share → Add to Home Screen. Check launch, navigation, safe areas and offline behavior on actual devices before claiming native installation support. Physical devices have not been tested.
+Run `npm run build && npm run preview` and use a supported browser on localhost or HTTPS. Visit once online, wait for the service worker to install, then test a reload offline. When an updated service worker is waiting, use **Atualizar** to activate it and confirm the page reloads once. On a phone, the first visit opens a sheet with the home-screen steps for that phone (also from the footer link **Instalar no celular**); follow it on Android Chrome (one-tap install where offered) and on iOS Safari (Share → Add to Home Screen) and check the icon and name on the home screen. Check launch, navigation, safe areas and offline behavior on actual devices before claiming native installation support. Physical devices have not been tested.
 
 ## Important limitations
 
@@ -81,7 +81,7 @@ Run `npm run build && npm run preview` and use a supported browser on localhost 
 - Municipality selection is not implemented and general publication RLS is not tenant-isolated. Search screens and direct detail queries select Ponto Chique, but public database access does not enforce municipality membership. Do not add municipalities until isolation is implemented and tested.
 - Rate limits are per account only (no IP or content-based spam filtering), and there are no comprehensive Supabase security tests. Anonymous browsing exposes public post text and approximate locations by design.
 - A privacy policy, terms of use, LGPD review, administrator verification of official contact information, recovery/backup procedures and an operational moderation process are still required. The city-information page cites official sources; it does not supply official contact details.
-- Installation icons are basic; maskable icons, Apple touch icons, dark mode and comprehensive offline/update testing are not yet complete. Font loading uses Google Fonts with system fallbacks.
+- Installation icons are basic; maskable icons, dark mode and comprehensive offline/update testing are not yet complete. Font loading uses Google Fonts with system fallbacks.
 
 ## License
 
