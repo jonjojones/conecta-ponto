@@ -1,7 +1,7 @@
 // The build id placeholder below is replaced at build time (see vite.config.js), so every deploy changes this
 // file: browsers then install the new worker and activate deletes the previous cache.
 const CACHE = 'conecta-shell-__BUILD_ID__';
-const SHELL = ['/', '/icon.svg', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest'];
+const SHELL = ['/', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/manifest.webmanifest'];
 
 self.addEventListener('message', event => {
   if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
