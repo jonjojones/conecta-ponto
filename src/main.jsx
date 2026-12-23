@@ -9,6 +9,7 @@ import InstallGuide from './InstallGuide.jsx';
 import { isInstalled, phoneKind } from './install.js';
 import BusinessForm from './pages/BusinessForm.jsx';
 import City from './pages/City.jsx';
+import EditPost from './pages/EditPost.jsx';
 import MapPage from './pages/MapPage.jsx';
 import Mine from './pages/Mine.jsx';
 import Moderate from './pages/Moderate.jsx';
@@ -23,6 +24,8 @@ function resolve(path) {
   if (path === '/' || ['/explorar', '/comunidade', '/pedidos'].includes(path)) return { page: 'mural', canonical: '/' };
   if (path === '/publicar' || path.startsWith('/publicar/') || path === '/oferecer-servico') return { page: 'publish', canonical: '/publicar' };
   if (path === '/meus' || path.startsWith('/perfil') || ['/respostas', '/notificacoes', '/favoritos'].includes(path)) return { page: 'mine', canonical: '/meus' };
+  const editing = path.match(/^\/p\/([^/]+)\/editar$/);
+  if (editing) return { page: 'edit', id: decodeURIComponent(editing[1]), canonical: path };
   const match = path.match(/^\/(?:p|publicacao)\/([^/]+)$/);
   if (match) return { page: 'post', id: decodeURIComponent(match[1]), canonical: `/p/${match[1]}` };
   if (path === '/nossa-cidade') return { page: 'city', canonical: path };
@@ -219,10 +222,11 @@ function App() {
           {searchOpen ? <X size={22} /> : <Search size={22} />}
         </button>
       </div>
-      {searchOpen && <div className="search-bar">
+      {/* The keyboard's search key closes the keyboard, so the results are visible. */}
+      {searchOpen && <form className="search-bar" role="search" onSubmit={event => { event.preventDefault(); event.currentTarget.querySelector('input')?.blur(); }}>
         <Search size={20} aria-hidden="true" />
-        <input autoFocus type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="O que você procura? Ex.: queijo, carona, eletricista" aria-label="Buscar no mural" />
-      </div>}
+        <input autoFocus type="search" enterKeyHint="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="O que você procura? Ex.: queijo, carona, eletricista" aria-label="Buscar no mural" />
+      </form>}
     </header>
 
     {mode === 'demo' && <div className="demo-bar">Demonstração: as publicações são exemplos. O que você fizer fica só neste aparelho.</div>}
@@ -237,6 +241,7 @@ function App() {
           : route.page === 'mural' ? <Mural navigate={navigate} query={query} setQuery={setQuery} category={category} setCategory={setCategory} notify={setNotice} />
             : route.page === 'publish' ? <Publish {...shared} />
               : route.page === 'post' ? <Post key={route.id} id={route.id} {...shared} />
+              : route.page === 'edit' ? <EditPost key={route.id} id={route.id} {...shared} />
                 : route.page === 'mine' ? <Mine {...shared} signOut={signOut} cpfStatus={cpfStatus} refreshUnread={refreshUnread} isModerator={isModerator} />
                   : route.page === 'moderate' ? <Moderate {...shared} isModerator={isModerator} />
                   : route.page === 'rules' ? <Rules navigate={navigate} />

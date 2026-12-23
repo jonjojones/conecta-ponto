@@ -44,11 +44,19 @@ export default function Mural({ navigate, query, setQuery, category, setCategory
   }
 
   const filtered = Boolean(category || search.trim());
+  // While searching, the drawing and the welcome box step aside so the results are the first
+  // thing under the search bar, even on a small phone.
+  const searching = Boolean(query.trim());
+  const wasSearching = useRef(searching);
+  useEffect(() => {
+    if (searching && !wasSearching.current) window.scrollTo(0, 0);
+    wasSearching.current = searching;
+  }, [searching]);
   const season = seasonalNote();
   const demoContact = () => notify('Isto é um exemplo: nenhuma mensagem foi enviada.');
 
   return <div className="mural">
-    <section className="hero">
+    {!searching && <section className="hero">
       <Sketch />
       <div className="hero-text">
         <p className="hero-greeting">{greeting()}, Ponto Chique!</p>
@@ -56,9 +64,9 @@ export default function Mural({ navigate, query, setQuery, category, setCategory
         <p className="hero-tagline">Da praça à beira do São Francisco: o que a gente precisa, vende e avisa.</p>
         {season && <p className="season">{season}</p>}
       </div>
-    </section>
+    </section>}
 
-    {showIntro && <section className="intro">
+    {showIntro && !searching && <section className="intro">
       <button className="intro-close" onClick={dismissIntro} aria-label="Fechar"><X size={20} /></button>
       <p>Precisa de algo ou tem algo para oferecer? Publique aqui. Quem puder ajudar chama você no WhatsApp ou responde aqui mesmo.</p>
       <button className="primary-button" onClick={() => navigate('/publicar')}><Plus size={20} /> Publicar agora</button>
