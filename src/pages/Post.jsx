@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Clock, Flag, MapPin, MessageCircle, RefreshCw, Share2, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Check, Clock, Flag, MapPin, MessageCircle, Pencil, RefreshCw, Share2, ShieldAlert } from 'lucide-react';
 import { api, mode } from '../api.js';
 import { RENEW_WINDOW_DAYS, categoryById, daysLeft, expiryText, formatPrice, normalizeWhatsApp, reportReasons, timeAgo } from '../data.js';
 import { createPostUrl, createWhatsAppShareUrl, createWhatsAppUrl } from '../sharing.js';
@@ -123,7 +123,7 @@ export default function Post({ id, navigate, user, signIn, needsCpf, cpfGate, on
           <img src={api.photoUrl(path)} alt={`Foto ${index + 1} de ${post.title}`} decoding="async" />
         </a>)}
       </div>}
-      <div className="post-meta"><Tag post={post} /><span className="post-category"><CategoryIcon id={post.category} size={16} /> {category?.name}</span><span className="post-time">{timeAgo(post.created_at)}</span></div>
+      <div className="post-meta"><Tag post={post} /><span className="post-category"><CategoryIcon id={post.category} size={16} /> {category?.name}</span><span className="post-time">{timeAgo(post.created_at)}{post.edited_at && <> · <span title={`Editada ${timeAgo(post.edited_at)}`}>editada</span></>}</span></div>
       <h1>{post.title}</h1>
       {post.status === 'pending' ? <p className="closed-note review"><ShieldAlert size={18} /> Em revisão: algumas pessoas denunciaram esta publicação. Ela volta ao mural se a administração aprovar.</p>
         : post.status === 'removed' ? <p className="closed-note review"><ShieldAlert size={18} /> Removida pela administração por não seguir as regras do mural.</p>
@@ -149,6 +149,7 @@ export default function Post({ id, navigate, user, signIn, needsCpf, cpfGate, on
       {open && post.expires_at && <p className="expiry-line"><Clock size={16} aria-hidden="true" /> {expiryText(post.expires_at)}.</p>}
       <div className="owner-actions">
         {renewable && <button className="primary-button" onClick={renew}><RefreshCw size={18} /> Deixar mais 30 dias</button>}
+        {open && <button className="secondary-button" onClick={() => navigate(`/p/${encodeURIComponent(post.id)}/editar`)}><Pencil size={18} /> Editar</button>}
         {open && <button className="secondary-button" onClick={close}><Check size={18} /> {post.type === 'pedido' ? 'Já resolvi' : 'Encerrar publicação'}</button>}
       </div>
     </section>

@@ -157,7 +157,11 @@ svg { flex-shrink: 0; }
 .form .primary-button { width: 100%; min-height: 56px; font-size: 1.05rem; }
 .optional { color: var(--muted); font-weight: 400; }
 .field-error { color: #b43e30; font-weight: 600; }
-.hint { display: flex; gap: 8px; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+/* Plain text, so links inside a sentence stay in the sentence. With a leading icon, use .with-icon
+   and wrap the words in one <span>. */
+.hint { display: block; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+.hint.with-icon { display: flex; align-items: flex-start; gap: 8px; }
+.hint.with-icon svg { margin-top: 2px; }
 
 /* Photos in the form */
 .photo-field { display: grid; gap: 8px; }
@@ -218,7 +222,7 @@ svg { flex-shrink: 0; }
 .legal-links, .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
 .legal a { color: var(--green); font-weight: 700; }
 .inline-link { display: inline; border: 0; background: none; padding: 0; color: var(--green); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
-.hint.centered { justify-content: center; text-align: center; }
+.hint.centered { text-align: center; }
 
 /* City */
 .city-sketch { overflow: hidden; border: 1px solid #eadcbf; border-radius: 18px; background: var(--paper); }
