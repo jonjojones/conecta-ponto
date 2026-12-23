@@ -1,9 +1,21 @@
 {
   "name": "conecta-ponto",
   "compatibility_date": "2026-11-29",
+  // A small Worker in front of the static files, used only for post links (/p/...): it puts the
+  // post's title, price and photo into the page's link-preview tags. See worker/index.js.
+  "main": "worker/index.js",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Every other address is served straight from the static files, without running the Worker.
+    "run_worker_first": ["/p/*"]
+  },
+  // Public settings, the same ones the app ships in .env.production. The publishable (anon) key is meant for
+  // browsers (the database rules protect the data). Never put the service-role key here.
+  "vars": {
+    "SUPABASE_URL": "https://wthdmswyphmphhtdnaox.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_xlvxUfxFe7YAdChXGAjGhg_y38yDXSd"
   },
   // Builds of branches other than master run `wrangler preview`, which needs this block.
   "previews": {}

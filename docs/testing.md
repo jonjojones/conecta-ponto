@@ -7,7 +7,7 @@ npm test
 npm run build
 ```
 
-`npm test` uses Node's built-in runner against `src/*.test.js`. Current unit coverage includes the six categories and post tags, the no-price rule for donations, accent-insensitive search with synonyms, post validation, price parsing, CPF and WhatsApp normalization, expiry wording, report reasons, the greeting and seasonal notes, post and WhatsApp URLs, and safe draft storage.
+`npm test` uses Node's built-in runner against `src/*.test.js`. Current unit coverage includes the link-preview text for shared posts (`shareMeta`), the six categories and post tags, the no-price rule for donations, accent-insensitive search with synonyms, post validation, price parsing, CPF and WhatsApp normalization, expiry wording, report reasons, the greeting and seasonal notes, post and WhatsApp URLs, and safe draft storage.
 
 The SQL policy scripts are separate:
 
